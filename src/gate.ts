@@ -595,6 +595,48 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
 
   const select = (id: string, options: [string, string][], value: string) =>
     h('select', { id, class: 'input' }, ...options.map(([v, l]) => h('option', { value: v, selected: v === value }, l))) as HTMLSelectElement;
+  // Navigateur du portail (Gate 0.55) : Chromium sur la Gate pour les sorties web ouvertes dans le
+  // portail ; installé, complété ou arrêté par le service root de la Gate (liste de paquets fixe).
+  const browserBlock = () => {
+    const box = h('div', { class: 'stack' });
+    let timer = 0;
+    const act = async (action: string) => {
+      if (action === 'activer' && !confirm(t('Install Chromium, Xvfb, ffmpeg and PulseAudio on the Gate (several hundred MB) and start the portal browser? It runs under an account of its own, without any network of its own: it only goes out through the web egress filter.', 'Installer Chromium, Xvfb, ffmpeg et PulseAudio sur la Gate (plusieurs centaines de Mo) et démarrer le navigateur du portail ? Il tourne sous un compte à lui, sans aucun réseau à lui : il ne sort que par le filtre de sortie web.'))) return;
+      if (action === 'arreter' && !confirm(t('Stop the portal browser? Open browsing sessions close; web egress then opens from Portunia only.', 'Arrêter le navigateur du portail ? Les navigations en cours se ferment ; la sortie web ne s\'ouvre plus que depuis Portunia.'))) return;
+      try { await call('POST', '/admin/navigateur', { action }); host.toast(t('Request sent to the Gate', 'Demande envoyée à la Gate')); load(); } catch (e) { fail(e); }
+    };
+    const load = async () => {
+      clearTimeout(timer);
+      if (!box.isConnected && timer) return;
+      let s: any;
+      try { s = await call<any>('GET', '/admin/navigateur'); } catch (e) {
+        box.replaceChildren(h('p', { class: 'muted small' }, /404|Not Found/i.test(errorText(e))
+          ? t('Enabling it from here needs Portunia Gate 0.55 or later; before: sudo bash installer.sh browser on the Gate.', 'L\'activer d\'ici demande Portunia Gate 0.55 ou plus récent ; avant : sudo bash installer.sh navigateur sur la Gate.')
+          : errorText(e)));
+        return;
+      }
+      const run = s.execution;
+      const busy = s.demande_en_attente || run?.resultat === 'en_cours';
+      const programs = Object.entries(s.programmes as Record<string, boolean>).map(([name, ok]) => h('span', { class: `chip ${ok ? 'ok' : 'off'}` }, name));
+      const stateText = s.en_service
+        ? h('strong', { class: 'ok-text' }, s.video ? t('running, with video and sound', 'en service, avec la vidéo et le son') : t('running, pictures of the page only', 'en service, images de la page seulement'))
+        : h('strong', { class: 'muted' }, t('stopped', 'arrêté'));
+      const buttons = s.impossible ? [] : busy ? [] : s.en_service
+        ? [!s.video && h('button', { class: 'btn primary', onclick: () => act('activer') }, t('Add video and sound', 'Ajouter la vidéo et le son')), h('button', { class: 'btn', onclick: () => act('arreter') }, t('Stop', 'Arrêter'))]
+        : [h('button', { class: 'btn primary', onclick: () => act('activer') }, t('Install and start', 'Installer et démarrer'))];
+      box.replaceChildren(...([
+        h('div', {}, t('State: ', 'État : '), stateText, ' ', ...programs),
+        h('p', { class: 'muted small' }, t('Lets web egress servers with « Also in the web portal » open in a tab of the portal: a Chromium runs on the Gate and the tab receives its picture, with video and sound. Downloads and file sending are refused.', 'Permet aux sorties web cochées « Aussi dans le portail web » de s\'ouvrir dans un onglet du portail : un Chromium tourne sur la Gate et l\'onglet en reçoit l\'image, avec la vidéo et le son. Téléchargements et envois de fichiers sont refusés.')),
+        s.impossible && h('p', { class: 'muted small' }, s.impossible),
+        busy && h('p', {}, h('strong', {}, t('In progress on the Gate…', 'En cours sur la Gate…'))),
+        run && h('pre', { class: 'small', style: 'max-height: 9em; overflow: auto; white-space: pre-wrap' }, [...(run.journal ?? []).slice(-6), run.resultat !== 'en_cours' ? `${run.resultat === 'reussie' ? '✓' : '✗'} ${run.message}` : ''].filter(Boolean).join('\n')),
+        buttons.length ? h('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap' }, ...buttons) : null,
+      ].filter(Boolean) as Node[]));
+      if (busy) timer = window.setTimeout(load, 3000);
+    };
+    setTimeout(load);
+    return h('div', {}, h('h3', {}, t('Portal browser', 'Navigateur du portail')), box);
+  };
   const checkbox = (id: string, label: string, on: boolean) => {
     const box = h('input', { type: 'checkbox', id, checked: on }) as HTMLInputElement;
     return { box, row: h('label', { class: 'check-row' }, box, h('span', {}, label)) };
@@ -647,7 +689,7 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
       field(t('Blocked domains', 'Domaines bloqués'), egressBlock, t('refused even when allowed above', 'refusés même s\'ils sont autorisés plus haut')),
       field(t('Allowed ports', 'Ports permis'), egressPorts, t('80,443 by default; * for all', '80,443 par défaut ; * pour tous')),
       egressPortal.row,
-      h('p', { class: 'muted small' }, t('Web portal: the page opens in a tab, from any computer, without Portunia. A Chromium without screen runs on the Gate, under an account of its own and without any network of its own: it only goes out through this filter. Downloads and file sending are refused. Install it on the Gate with « sudo bash installer.sh browser » (Gate 0.53 and later, Debian package).', 'Portail web : la page s\'ouvre dans un onglet, depuis n\'importe quel ordinateur, sans Portunia. Un Chromium sans écran tourne sur la Gate, sous un compte à lui et sans aucun réseau à lui : il ne sort que par ce filtre. Téléchargements et envois de fichiers sont refusés. À installer sur la Gate avec « sudo bash installer.sh navigateur » (Gate 0.53 et suivantes, paquet Debian).')));
+      h('p', { class: 'muted small' }, t('Web portal: the page opens in a tab, from any computer, without Portunia. A Chromium without screen runs on the Gate, under an account of its own and without any network of its own: it only goes out through this filter. Downloads and file sending are refused. Enable it in Web portal › Portal browser (Gate 0.55), or on the Gate with « sudo bash installer.sh browser » (Debian package).', 'Portail web : la page s\'ouvre dans un onglet, depuis n\'importe quel ordinateur, sans Portunia. Un Chromium sans écran tourne sur la Gate, sous un compte à lui et sans aucun réseau à lui : il ne sort que par ce filtre. Téléchargements et envois de fichiers sont refusés. À activer dans Portail web › Navigateur du portail (Gate 0.55), ou sur la Gate avec « sudo bash installer.sh navigateur » (paquet Debian).')));
     const webNote = h('p', { class: 'muted small', hidden: true }, t('Web interface: administration consoles (vCenter, iDRAC, firewall…) and internal applications. The Gate relays every request and logs the pages opened. Opens from Portunia (dedicated window) and from the web portal. Recorded: credentials are typed in the page. Vault (Gate 0.32 and later): the Gate signs the user in with the vault account; the password never reaches the browser.', 'Interface web : consoles d\'administration (vCenter, iDRAC, pare-feu…) et applications internes. La Gate relaie chaque requête et journalise les pages ouvertes. S\'ouvre depuis Portunia (fenêtre dédiée) et depuis le portail web. Enregistré : les identifiants se tapent dans la page. Coffre (Gate 0.32 et suivantes) : la Gate connecte l\'utilisateur avec le compte du coffre ; le mot de passe n\'arrive jamais dans le navigateur.'));
     const rdpNote = h('p', { class: 'muted small', hidden: true }, t('Remote Desktop. Jump: the Gate relays the encrypted connection without reading it from Portunia; from the web portal it relays without recording. Recorded: the Gate relays and records the session, without seeing the password. In both, the user types their Windows credentials at each opening. Vault: the Gate signs in to Windows with the account it keeps (NLA required on the server) and records; the user never sees the password (Gate 0.29 and later).', 'Bureau à distance. Rebond : depuis Portunia, la Gate relaie la connexion chiffrée sans la lire ; depuis le portail web, elle relaie sans enregistrer. Enregistré : la Gate relaie et enregistre la session, sans voir le mot de passe. Dans les deux cas, l\'utilisateur tape ses identifiants Windows à chaque ouverture. Coffre : la Gate ouvre la session Windows avec le compte qu\'elle garde (NLA exigé sur le serveur) et enregistre ; l\'utilisateur ne voit jamais le mot de passe (Gate 0.29 et suivantes).'));
     // Port par défaut du protocole, tant que l'administrateur ne l'a pas changé.
@@ -1460,7 +1502,8 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
           : t('Always required on the portal: password and code. First sign-in and lost code are handled in Portunia. Servers in jump mode: only with Portunia for now.', 'Toujours exigés sur le portail : mot de passe et code. Première connexion et code perdu se font dans Portunia. Serveurs en mode rebond et Bureau à distance : seulement avec Portunia pour l\'instant.')),
         h('h3', {}, t('Anti-bot (Cloudflare Turnstile)', 'Anti-robots (Cloudflare Turnstile)')),
         h('div', { class: 'row2' }, field(t('Site key', 'Clé du site'), site), field(t('Secret key', 'Clé secrète'), secret, t('kept encrypted by the Gate', 'gardée chiffrée par la Gate'))),
-        h('div', {}, save));
+        h('div', {}, save),
+        browserBlock());
     },
 
     assistance: async () => {
