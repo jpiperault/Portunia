@@ -101,6 +101,8 @@ class MainActivity : Activity() {
     private var offered = false
     /** Jeton d'enrôlement remis par la dernière connexion avec code (Gate 0.49). */
     private var enrolToken: String? = null
+    /** Espace de travail du portail (Gate 0.58) : une session y est ouverte dans un onglet. */
+    private var workspaceBusy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -345,10 +347,12 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Écran gardé allumé pendant un terminal, un Bureau à distance ou une interface web. */
+    /** Écran gardé allumé pendant un terminal, un Bureau à distance, un navigateur ou une interface
+     *  web : page entière, ou onglet de l'espace de travail du portail (signalé par le pont). */
     private fun keepAwake(url: String?) {
         val path = url?.let { Uri.parse(it).path } ?: ""
-        if (path.startsWith("/session/") || path.startsWith("/bureau/") || path.startsWith("/web/")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val session = path.startsWith("/session/") || path.startsWith("/bureau/") || path.startsWith("/web/") || path.startsWith("/navigateur/")
+        if (session || (workspaceBusy && (path == "/" || path.isEmpty()))) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -457,6 +461,16 @@ class MainActivity : Activity() {
     // ---------- Empreinte : téléphone enrôlé ----------
 
     private inner class Bridge {
+        /** Espace de travail du portail (Gate 0.58) : au moins une session ouverte dans un onglet.
+         *  Sa présence dit aussi au portail que l'application sait garder l'écran allumé pour lui. */
+        @JavascriptInterface
+        fun ecran(allume: Boolean) {
+            runOnUiThread {
+                workspaceBusy = allume
+                keepAwake(web?.url)
+            }
+        }
+
         /** Connexion par mot de passe et code réussie dans le portail. */
         @JavascriptInterface
         fun connecte() {
