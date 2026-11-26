@@ -54,6 +54,9 @@ pub struct Gate {
     /// Noms d'hôte publiés par Cloudflare en TCP (Gate 0.41) : accès de l'extérieur par cloudflared.
     #[serde(default)]
     pub cloudflare: Option<CfHosts>,
+    /// Version de la Gate, relue à la connexion et à chaque actualisation de la liste.
+    #[serde(default)]
+    pub version: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -142,6 +145,31 @@ impl Gate {
     fn connected(&self) -> bool {
         chrono::DateTime::parse_from_rfc3339(&self.expires).is_ok_and(|e| e > chrono::Utc::now())
     }
+    /// Version de la Gate plus ancienne que celle que Portunia demande (inconnue : non).
+    fn too_old(&self) -> bool {
+        older(&self.version, MIN_GATE)
+    }
+}
+
+/// Plus ancienne version de la Gate avec laquelle Portunia travaille (0.97) : rien n'est gardé
+/// pour les Gates d'avant. Avec une Gate plus ancienne, seule sa mise à jour reste possible.
+pub const MIN_GATE: &str = "0.55.0";
+
+/// `version` est-elle avant `min` ? Version illisible ou vide (Gate pas encore relue) : non.
+fn older(version: &str, min: &str) -> bool {
+    let parse = |v: &str| -> Option<(u32, u32, u32)> {
+        let mut it = v.trim().split(['.', '-', '+']).map(|p| p.parse::<u32>());
+        Some((it.next()?.ok()?, it.next()?.ok()?, it.next().and_then(|p| p.ok()).unwrap_or(0)))
+    };
+    match (parse(version), parse(min)) {
+        (Some(v), Some(m)) => v < m,
+        _ => false,
+    }
+}
+
+/// Appels encore permis à une Gate trop ancienne : sa liste, son état et sa mise à jour.
+fn allowed_when_old(path: &str) -> bool {
+    path == "/serveurs" || path == "/gate" || path.starts_with("/admin/etat") || path.starts_with("/admin/mise-a-jour")
 }
 
 fn path(data_dir: &Path) -> PathBuf {
@@ -346,6 +374,15 @@ fn token(b: &Gate) -> Result<String> {
 
 /// Appel authentifié ; sur session expirée, la Gate est marqué déconnecté.
 async fn authed(data_dir: &Path, b: &mut Gate, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value> {
+    if b.too_old() && !allowed_when_old(path) {
+        bail!(
+            "{}",
+            t!(
+                format!("This Gate is in version {}: Portunia needs Portunia Gate {MIN_GATE} or later. Update the Gate first.", b.version),
+                format!("Cette Gate est en version {} : Portunia demande Portunia Gate {MIN_GATE} ou plus récente. Mettez d'abord la Gate à jour.", b.version)
+            )
+        );
+    }
     let t = token(b)?;
     let (host, port) = reach(data_dir, b, Svc::Api).await?;
     match call(&host, port, &b.api_fingerprint, Some(&t), method, path, body).await {
@@ -368,11 +405,14 @@ pub struct GateView {
     gate: Gate,
     connected: bool,
     password_saved: bool,
+    /// Gate plus ancienne que `min_version` : ses serveurs ne s'ouvrent pas, seule sa mise à jour.
+    too_old: bool,
+    min_version: &'static str,
 }
 
 fn view(b: Gate) -> GateView {
     let password_saved = crate::secrets::get(&b.secret_id(), "mot_de_passe").ok().flatten().is_some();
-    GateView { connected: b.connected(), password_saved, gate: b }
+    GateView { connected: b.connected(), password_saved, too_old: b.too_old(), min_version: MIN_GATE, gate: b }
 }
 
 #[tauri::command]
@@ -469,6 +509,7 @@ pub async fn gate_login(state: State<'_, AppState>, request: LoginRequest) -> Cm
     b.expires = answer["expire"].as_str().unwrap_or_default().to_string();
     b.remember_allowed = info["memo_mot_de_passe"].as_bool().unwrap_or(false);
     b.own_replay = info["relecture_propres"].as_bool().unwrap_or(false);
+    b.version = info["version"].as_str().unwrap_or_default().to_string();
     b.cloudflare = serde_json::from_value::<CfHosts>(info["cloudflare"].clone()).ok();
     if request.cloudflare && b.cloudflare.as_ref().is_none_or(|c| c.api.is_empty()) {
         b.cloudflare = Some(CfHosts { api: request.host.clone(), ..b.cloudflare.clone().unwrap_or_default() });
@@ -525,6 +566,12 @@ pub async fn gate_servers(state: State<'_, AppState>, id: String) -> CmdResult<G
     let mut b = find(&state.data_dir, &id).map_err(full)?;
     let list = authed(&state.data_dir, &mut b, reqwest::Method::GET, "/serveurs", None).await.map_err(full)?;
     b.servers = list["serveurs"].as_array().cloned().unwrap_or_default();
+    // Version relue : une Gate mise à jour entre-temps est de nouveau utilisable.
+    if let Ok(info) = authed(&state.data_dir, &mut b, reqwest::Method::GET, "/gate", None).await {
+        if let Some(v) = info["version"].as_str() {
+            b.version = v.to_string();
+        }
+    }
     update(&state.data_dir, &b).map_err(full)?;
     Ok(view(b))
 }
@@ -785,6 +832,21 @@ pub fn qr_svg(text: String) -> CmdResult<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn version_minimale_de_la_gate() {
+        assert!(older("0.48.0", "0.55.0"));
+        assert!(older("0.54.9", "0.55.0"));
+        assert!(!older("0.55.0", "0.55.0"));
+        assert!(!older("0.58.0", "0.55.0"));
+        assert!(!older("1.0", "0.55.0"));
+        assert!(older("0.9.3", "0.55.0"));
+        // Inconnue ou illisible : pas bloquée (Gate pas encore relue depuis la mise à jour de Portunia).
+        assert!(!older("", "0.55.0"));
+        assert!(!older("dev", "0.55.0"));
+        assert!(allowed_when_old("/admin/mise-a-jour") && allowed_when_old("/admin/etat") && allowed_when_old("/serveurs"));
+        assert!(!allowed_when_old("/connecter/srv") && !allowed_when_old("/admin/cibles"));
+    }
 
     #[test]
     fn dossier_en_zip() {

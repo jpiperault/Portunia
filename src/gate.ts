@@ -110,7 +110,7 @@ export class GatePanel {
     this.render();
   }
 
-  /** Santé des Gates administrées (Gate 0.39 et suivantes ; les autres n'ont pas de pastille). */
+  /** Santé des Gates administrées. */
   private async loadHealth() {
     const { gateLevel } = await import('./gatestatus');
     await Promise.all(this.list.filter((b) => b.connected && b.role === 'admin').map(async (b) => {
@@ -226,6 +226,17 @@ export class GatePanel {
   }
 
   private menu(b: Gate): (MenuItem | 'separator')[] {
+    // Gate trop ancienne : son état (et sa mise à jour) seulement.
+    if (b.tooOld) {
+      return [
+        b.connected
+          ? { label: t('Check again', 'Revérifier'), icon: 'refresh', action: () => this.refresh(b.id) }
+          : { label: t('Sign in again', 'Se reconnecter'), icon: 'lock', action: () => this.reconnect(b.id) },
+        ...(b.role === 'admin' && b.connected ? [{ label: t('Gate status and update', 'État et mise à jour de la Gate'), icon: 'chart' as const, action: () => this.host.openStatus(b) }] : []),
+        'separator',
+        ...(b.connected ? [{ label: t('Sign out', 'Se déconnecter'), icon: 'power' as const, action: async () => { await gates.logout(b.id).catch(() => {}); this.load(); } }] : []),
+      ];
+    }
     return [
       b.connected
         ? { label: t('Refresh the list', 'Actualiser la liste'), icon: 'refresh', action: () => this.refresh(b.id) }
@@ -262,6 +273,16 @@ export class GatePanel {
       h('button', { class: 'icon-btn sm', 'aria-label': t(`Actions for Gate ${b.name}`, `Actions de la Gate ${b.name}`), title: t('More actions', 'Plus d\'actions'), onclick: (e: MouseEvent) => showMenu(e.clientX, e.clientY, this.menu(b)) }, icon('more', 14)));
     card.addEventListener('contextmenu', (e) => { e.preventDefault(); showMenu(e.clientX, e.clientY, this.menu(b)); });
     const out: HTMLElement[] = [card];
+    // Version minimale (Portunia 0.97) : une Gate plus ancienne ne sert plus qu'à se mettre à jour.
+    if (b.tooOld) {
+      out.push(h('div', { class: 'gate-old' },
+        h('b', {}, t('This Gate must be updated', 'Cette Gate doit être mise à jour')),
+        h('span', {}, t(`Version ${b.version}; Portunia needs Portunia Gate ${b.minVersion} or later. Its servers do not open until then. On the Gate: sudo bash installer.sh update.`, `Version ${b.version} ; Portunia demande Portunia Gate ${b.minVersion} ou plus récente. Ses serveurs ne s'ouvrent pas d'ici là. Sur la Gate : sudo bash installer.sh mise-a-jour.`)),
+        b.role === 'admin' && b.connected
+          ? h('button', { class: 'btn primary sm', type: 'button', onclick: () => this.host.openStatus(b) }, t('Update the Gate', 'Mettre à jour la Gate'))
+          : h('span', { class: 'muted small' }, t('Tell your administrator.', 'Prévenez votre administrateur.'))));
+      return out;
+    }
     if (this.collapsed.has(b.id) && !filter) return out;
 
     const bypass = b.connected ? bypassing(b, this.host.sessions()) : [];
@@ -610,9 +631,7 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
       if (!box.isConnected && timer) return;
       let s: any;
       try { s = await call<any>('GET', '/admin/navigateur'); } catch (e) {
-        box.replaceChildren(h('p', { class: 'muted small' }, /404|Not Found/i.test(errorText(e))
-          ? t('Enabling it from here needs Portunia Gate 0.55 or later; before: sudo bash installer.sh browser on the Gate.', 'L\'activer d\'ici demande Portunia Gate 0.55 ou plus récent ; avant : sudo bash installer.sh navigateur sur la Gate.')
-          : errorText(e)));
+        box.replaceChildren(h('p', { class: 'muted small' }, errorText(e)));
         return;
       }
       const run = s.execution;
@@ -757,7 +776,6 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
 
   /** Marque de Portunia Assistance (Gate 0.52) : nom et logo montrés à la personne aidée. */
   const brandBlock = (a: any): HTMLElement => {
-    if (a.marque === undefined) return h('p', { class: 'muted small' }, t('Needs Portunia Gate 0.52 or later.', 'Demande Portunia Gate 0.52 ou suivante.'));
     const name = input({ id: 'a-marque', value: a.marque ?? '', maxlength: 40, placeholder: 'ACME' });
     let logo: string = a.logo ?? '';
     const preview = h('img', { class: 'assist-logo', alt: '', hidden: !logo, src: logo ? `data:image/png;base64,${logo}` : '' }) as HTMLImageElement;
@@ -1007,13 +1025,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
 
     portail: async () => {
       let p: any;
-      try {
-        p = await call<any>('GET', '/admin/portail');
-      } catch (e) {
-        // Gate antérieur à la 0.7 : pas de portail.
-        if (/404|Not Found/i.test(errorText(e))) return h('div', { class: 'admin-section' }, toolbar(t('The web portal needs Portunia Gate 0.7 or later: update the Gate (sudo bash installer.sh update).', 'Le portail web demande Portunia Gate 0.7 ou plus récent : mettez la Gate à jour (sudo bash installer.sh mise-a-jour).')));
-        throw e;
-      }
+      p = await call<any>('GET', '/admin/portail');
       const sw = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(p.actif), 'aria-label': t('Web portal', 'Portail web') });
       const state = h('strong', { class: p.actif ? 'ok-text' : 'muted' }, p.actif ? t('enabled', 'activé') : t('disabled', 'désactivé'));
       sw.addEventListener('click', async () => {
@@ -1508,13 +1520,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
 
     assistance: async () => {
       let a: any;
-      try {
-        a = await call<any>('GET', '/admin/assistance');
-      } catch (e) {
-        // Gate antérieur à la 0.11 : pas de relais d'assistance.
-        if (/404|Not Found/i.test(errorText(e))) return h('div', { class: 'admin-section' }, toolbar(t('Remote assistance needs Portunia Gate 0.11 or later: update the Gate (sudo bash installer.sh update).', 'L\'assistance à distance demande Portunia Gate 0.11 ou plus récent : mettez la Gate à jour (sudo bash installer.sh mise-a-jour).')));
-        throw e;
-      }
+      a = await call<any>('GET', '/admin/assistance');
       const sw = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(a.actif), 'aria-label': t('Assistance relay', 'Relais d\'assistance') });
       const stateText = h('strong', { class: a.actif ? 'ok-text' : 'muted' }, a.actif ? t('enabled', 'activé') : t('disabled', 'désactivé'));
       sw.addEventListener('click', async () => {
@@ -1552,12 +1558,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
     // Entrée RDP native (Gate 0.31) : mstsc, Remmina, FreeRDP ou Windows App avec un fichier .rdp à usage unique.
     rdp: async () => {
       let r: any;
-      try {
-        r = await call<any>('GET', '/admin/rdp-natif');
-      } catch (e) {
-        if (/404|Not Found/i.test(errorText(e))) return h('div', { class: 'admin-section' }, toolbar(t('The native RDP entry needs Portunia Gate 0.31 or later: update the Gate.', 'L\'entrée RDP native demande Portunia Gate 0.31 ou suivant : mettez la Gate à jour.')));
-        throw e;
-      }
+      r = await call<any>('GET', '/admin/rdp-natif');
       const sw = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(r.actif), 'aria-label': t('Native RDP entry', 'Entrée RDP native') });
       const stateText = r.ecoute
         ? h('strong', { class: 'ok-text' }, t(`listening on ${r.ecoute}`, `en écoute sur ${r.ecoute}`))
@@ -1605,12 +1606,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
     // Lecture seule : le durcissement se pilote sur le serveur, avec les droits de root.
     durcissement: async () => {
       let d: any;
-      try {
-        d = await call<any>('GET', '/admin/durcissement');
-      } catch (e) {
-        if (/404|Not Found/i.test(errorText(e))) return h('div', { class: 'admin-section' }, toolbar(t('This view needs Portunia Gate 0.16 or later: update the Gate.', 'Cette vue demande Portunia Gate 0.16 ou suivant : mettez la Gate à jour.')));
-        throw e;
-      }
+      d = await call<any>('GET', '/admin/durcissement');
       const command = (label: string, text: string) => h('div', { class: 'fld' }, h('span', {}, label),
         h('div', { class: 'hardening-command' }, h('div', { class: 'fp' }, text),
           h('button', { type: 'button', class: 'btn', onclick: () => navigator.clipboard.writeText(text).then(() => host.toast(t('Command copied', 'Commande copiée'))).catch(fail) }, t('Copy', 'Copier'))));
@@ -1642,24 +1638,22 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
 
     reglages: async () => {
       const r = await call<any>('GET', '/admin/reglages');
-      // Gate 0.38 et suivantes : notifications (courriel, Teams, webhook).
-      const n = await call<any>('GET', '/admin/notifications').catch(() => null);
+      const n = await call<any>('GET', '/admin/notifications');
       const nom = input({ id: 's-nom', value: r.nom });
       const banner = h('textarea', { id: 's-banner', class: 'input', rows: 3 }, r.banniere) as HTMLTextAreaElement;
       const policy = select('s-policy', POLICIES.slice(1).some(([v]) => v === r.politique) ? POLICIES.slice(1) : [...POLICIES.slice(1), [r.politique, r.politique]], r.politique);
       const hours = input({ id: 's-hours', type: 'number', min: 1, max: 168, value: r.duree_session_h });
       const memo = checkbox('s-memo', t('Allow Portunia to remember the password (the code is still asked)', 'Autoriser Portunia à mémoriser le mot de passe (le code reste demandé)'), r.memo_mot_de_passe);
       const own = checkbox('s-own', t('Each account can replay its own sessions (gate\'s « My sessions » menu)', 'Chaque compte peut relire ses propres sessions (menu « Mes sessions » de la Gate)'), !!r.relecture_propres);
-      // Gate 0.36 et suivantes : prévenir l'utilisateur d'une session suivie en direct.
-      const notice = r.direct_prevenir === undefined ? null : checkbox('s-notice', t('Tell the user when their session is followed live (SSH terminal)', 'Prévenir l\'utilisateur quand sa session est suivie en direct (terminal SSH)'), !!r.direct_prevenir);
+      const notice = checkbox('s-notice', t('Tell the user when their session is followed live (SSH terminal)', 'Prévenir l\'utilisateur quand sa session est suivie en direct (terminal SSH)'), !!r.direct_prevenir);
       const sensitive = h('textarea', { id: 's-sensitive', class: 'input', rows: 4, spellcheck: 'false' }, (r.commandes_sensibles ?? []).join('\n')) as HTMLTextAreaElement;
-      // Langue de la Gate (Portunia Gate 0.9 et suivants) : menu SSH, bannière par défaut, journaux.
-      const langue = r.langue === undefined ? null : select('s-langue', [['', t('System language', 'Langue du système')], ['en', 'English'], ['fr', 'Français']], r.langue);
-      // Gate 0.28 et suivantes : copies des fichiers copiés en Bureau à distance, gardées par session.
-      const copies = r.copies_fichiers_mo === undefined ? null : input({ id: 's-copies', type: 'number', min: 0, max: 10240, value: String(r.copies_fichiers_mo) });
-      // Gate 0.39 et suivantes : jours de conservation des enregistrements (0 : toujours).
-      const retention = r.conservation_jours === undefined ? null : input({ id: 's-retention', type: 'number', min: 0, max: 36500, value: String(r.conservation_jours) });
-      const journalDays = r.journal_jours === undefined ? null : input({ id: 's-journal-days', type: 'number', min: 0, max: 36500, value: String(r.journal_jours) });
+      // Langue de la Gate : menu SSH, bannière par défaut, journaux.
+      const langue = select('s-langue', [['', t('System language', 'Langue du système')], ['en', 'English'], ['fr', 'Français']], r.langue);
+      // Copies des fichiers copiés en Bureau à distance, gardées par session.
+      const copies = input({ id: 's-copies', type: 'number', min: 0, max: 10240, value: String(r.copies_fichiers_mo) });
+      // Jours de conservation des enregistrements (0 : toujours).
+      const retention = input({ id: 's-retention', type: 'number', min: 0, max: 36500, value: String(r.conservation_jours) });
+      const journalDays = input({ id: 's-journal-days', type: 'number', min: 0, max: 36500, value: String(r.journal_jours) });
       const notificationsBlock = (n: any) => {
         const host_ = input({ id: 'n-host', value: n.smtp_hote, placeholder: 'smtp.exemple.fr' });
         const port = input({ id: 'n-port', type: 'number', min: 1, max: 65535, value: String(n.smtp_port || 587) });
@@ -1706,11 +1700,11 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
           await call('PUT', '/admin/reglages', {
             nom: nom.value, banniere: banner.value, politique: policy.value, duree_session_h: Number(hours.value), memo_mot_de_passe: memo.box.checked,
             relecture_propres: own.box.checked, commandes_sensibles: sensitive.value.split('\n').map((x) => x.trim()).filter(Boolean),
-            ...(langue ? { langue: langue.value } : {}),
-            ...(notice ? { direct_prevenir: notice.box.checked } : {}),
-            ...(copies ? { copies_fichiers_mo: Number(copies.value) || 0 } : {}),
-            ...(retention ? { conservation_jours: Number(retention.value) || 0 } : {}),
-            ...(journalDays ? { journal_jours: Number(journalDays.value) || 0 } : {}),
+            langue: langue.value,
+            direct_prevenir: notice.box.checked,
+            copies_fichiers_mo: Number(copies.value) || 0,
+            conservation_jours: Number(retention.value) || 0,
+            journal_jours: Number(journalDays.value) || 0,
           });
           host.toast(t('Settings saved', 'Réglages enregistrés'));
         } catch (e) { fail(e); }
@@ -1720,19 +1714,19 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         field(t('Sign-in banner', 'Bannière de connexion'), banner, t('legal warning shown before sign-in', 'avertissement légal affiché avant l\'identification')),
         field(t('Default sign-in for accounts', 'Connexion par défaut des comptes'), policy),
         field(t('Session duration in Portunia (hours)', 'Durée d\'une session dans Portunia (heures)'), hours),
-        langue ? field(t('Gate language', 'Langue de la Gate'), langue, t('SSH menu and messages, default banner, logs; Portunia and the web portal follow each user\'s language', 'menu et messages SSH, bannière par défaut, journaux ; Portunia et le portail web suivent la langue de chacun')) : null,
+        field(t('Gate language', 'Langue de la Gate'), langue, t('SSH menu and messages, default banner, logs; Portunia and the web portal follow each user\'s language', 'menu et messages SSH, bannière par défaut, journaux ; Portunia et le portail web suivent la langue de chacun')),
         memo.row,
         h('h3', {}, t('Session replay', 'Relecture des sessions')),
         own.row,
-        notice ? notice.row : null,
-        retention ? field(t('Keep recordings (days)', 'Garder les enregistrements (jours)'), retention, t('0: forever; otherwise the recordings of sessions ended earlier are deleted every hour (the sessions stay in the list)', '0 : toujours ; sinon les enregistrements des sessions terminées avant sont supprimés chaque heure (les sessions restent dans la liste)')) : null,
-        journalDays ? field(t('Keep the audit log (days)', 'Garder le journal d\'audit (jours)'), journalDays, t('0: forever; otherwise at least 90, older events are deleted every day after checking the chain', '0 : toujours ; sinon au moins 90, les événements plus anciens sont supprimés chaque jour après vérification de la chaîne')) : null,
+        notice.row,
+        field(t('Keep recordings (days)', 'Garder les enregistrements (jours)'), retention, t('0: forever; otherwise the recordings of sessions ended earlier are deleted every hour (the sessions stay in the list)', '0 : toujours ; sinon les enregistrements des sessions terminées avant sont supprimés chaque heure (les sessions restent dans la liste)')),
+        field(t('Keep the audit log (days)', 'Garder le journal d\'audit (jours)'), journalDays, t('0: forever; otherwise at least 90, older events are deleted every day after checking the chain', '0 : toujours ; sinon au moins 90, les événements plus anciens sont supprimés chaque jour après vérification de la chaîne')),
         field(t('Sensitive commands', 'Commandes sensibles'), sensitive, t('one per line; marked in red on the player\'s timeline', 'une par ligne ; repérées en rouge sur la barre de temps du lecteur')),
-        copies ? h('h3', {}, t('Remote Desktop file copy', 'Copie de fichiers en Bureau à distance')) : null,
-        copies ? field(t('Copies kept per session (MB)', 'Copies gardées par session (Mo)'), copies, t('0: none, only name, size and SHA-256 are logged; otherwise the files copied, up to this size, next to the recording', '0 : aucune, seuls nom, taille et SHA-256 sont tracés ; sinon les fichiers copiés, jusqu\'à cette taille, à côté de l\'enregistrement')) : null,
-        copies ? h('p', { class: 'muted small' }, t('File copy itself is allowed per rule (Rules › Remote Desktop file copy).', 'La copie elle-même se permet règle par règle (Règles › copie de fichiers).')) : null,
+        h('h3', {}, t('Remote Desktop file copy', 'Copie de fichiers en Bureau à distance')),
+        field(t('Copies kept per session (MB)', 'Copies gardées par session (Mo)'), copies, t('0: none, only name, size and SHA-256 are logged; otherwise the files copied, up to this size, next to the recording', '0 : aucune, seuls nom, taille et SHA-256 sont tracés ; sinon les fichiers copiés, jusqu\'à cette taille, à côté de l\'enregistrement')),
+        h('p', { class: 'muted small' }, t('File copy itself is allowed per rule (Rules › Remote Desktop file copy).', 'La copie elle-même se permet règle par règle (Règles › copie de fichiers).')),
         h('div', {}, saveBtn),
-        n ? notificationsBlock(n) : null);
+        notificationsBlock(n));
     },
   };
 

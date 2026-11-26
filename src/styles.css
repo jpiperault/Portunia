@@ -713,6 +713,7 @@ strong.lvl-warn, .lvl-warn:not(.dash-fill) { color: #d29922; } strong.lvl-crit, 
 .gate-folder { min-height: 26px; padding-left: 10px; font-size: 12px; }
 .gate-empty { margin: 4px 10px 8px; }
 .gate-warn { margin: 2px 0 4px; padding: 6px 10px; border: 1px solid var(--warn); border-radius: 6px; background: var(--warn-soft); color: var(--text); font-size: 12px; text-align: left; cursor: pointer; }
+.gate-old { margin: 2px 0 6px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 6px; background: var(--warn-soft); color: var(--text); font-size: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .badge.mode-coffre { background: var(--warn-soft); color: var(--warn); }
 .badge.mode-enregistre { background: rgb(255 123 123 / .14); color: var(--danger); }
 .badge.mode-rebond { background: var(--chip-bg); color: var(--text-2); }

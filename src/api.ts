@@ -371,7 +371,12 @@ export interface Gate {
   servers: GateServer[];
   connected: boolean;
   passwordSaved: boolean;
-  /** Noms d'hôte publiés par Cloudflare en TCP (Gate 0.41) : accès de l'extérieur. */
+  /** Version de la Gate (vide : pas encore relue). */
+  version: string;
+  /** Gate plus ancienne que `minVersion` (Portunia 0.97) : seule sa mise à jour reste possible. */
+  tooOld: boolean;
+  minVersion: string;
+  /** Noms d'hôte publiés par Cloudflare en TCP : accès de l'extérieur. */
   cloudflare?: { api: string; ssh: string; rdp: string } | null;
 }
 

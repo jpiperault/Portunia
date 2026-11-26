@@ -42,7 +42,7 @@ export function renderApprovals(b: Gate, host: { toast(message: string, kind?: '
     try {
       a = await call<Approvals>('GET', '/approbations');
     } catch (e) {
-      content.replaceChildren(h('p', { class: 'form-error' }, errorText(e).includes('404') ? t('This Gate does not offer access approval (Portunia Gate 0.38 and later).', 'Cette Gate ne propose pas l\'approbation des accès (Portunia Gate 0.38 et suivants).') : errorText(e)));
+      content.replaceChildren(h('p', { class: 'form-error' }, errorText(e)));
       return;
     }
     const parts: HTMLElement[] = [];

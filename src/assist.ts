@@ -63,7 +63,7 @@ export async function openAssistDialog(host: AssistHost) {
       ? t('Sign in to a Gate first (Gates section): assistance goes through its relay.', 'Connectez-vous d\'abord à une Gate (section Gates) : l\'assistance passe par son relais.')
       : statuses.some((x) => x.s && !x.s.actif)
         ? t('The assistance relay is disabled on your Gate. An administrator enables it in Administer › Assistance.', 'Le relais d\'assistance est coupé sur votre Gate. Un administrateur l\'active dans Administrer › Assistance.')
-        : t('Your account is not in the gate\'s group of helpers (Administer › Assistance), or the Gate is too old (Portunia Gate 0.11 or later).', 'Votre compte n\'est pas dans le groupe des dépanneurs de la Gate (Administrer › Assistance), ou la Gate est trop ancienne (Portunia Gate 0.11 ou suivant).');
+        : t('Your account is not in the gate\'s group of helpers (Administer › Assistance).', 'Votre compte n\'est pas dans le groupe des dépanneurs de la Gate (Administrer › Assistance).');
     body.append(h('p', { class: 'muted' }, why));
     dialog.append(h('footer', { class: 'dlg-foot' }, h('button', { type: 'button', class: 'btn', onclick: close }, t('Close', 'Fermer'))));
   } else {
