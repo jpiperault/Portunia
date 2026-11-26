@@ -1046,31 +1046,24 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
       const duree = select('p-duree', [['1', '1 heure'], ['4', '4 heures'], ['8', '8 heures']].concat([1, 4, 8].includes(p.duree_h) ? [] : [[String(p.duree_h), `${p.duree_h} heures`]]) as [string, string][], String(p.duree_h));
       const idle = select('p-idle', [['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 heure']].concat([15, 30, 60].includes(p.inactivite_min) ? [] : [[String(p.inactivite_min), `${p.inactivite_min} minutes`]]) as [string, string][], String(p.inactivite_min));
       const clip = checkbox('p-clip', t('Copy-paste text in the terminal', 'Copier-coller du texte dans le terminal'), p.presse_papiers);
-      // Gate antérieure : code toujours exigé, sans réglage.
-      const hasCodeSetting = p.code_toujours !== undefined;
-      const codeAlways = checkbox('p-code', t('Require the authenticator code', 'Exiger le code d\'authentification'), p.code_toujours ?? true);      const site = input({ id: 'p-site', value: p.turnstile_site, placeholder: '0x4AAAAAA…' });
+      const codeAlways = checkbox('p-code', t('Require the authenticator code', 'Exiger le code d\'authentification'), p.code_toujours ?? true);
+      const site = input({ id: 'p-site', value: p.turnstile_site, placeholder: '0x4AAAAAA…' });
       const secret = input({ id: 'p-secret', type: 'password', placeholder: p.turnstile_secret_defini ? t('Keep the current secret key', 'Garder la clé secrète actuelle') : '0x4AAAAAA…' });
       const groupMissing = !p.groupes.includes(p.groupe);
 
-      // Gate antérieure à la 0.17 : pas de mode d'exposition.
-      const hasModes = p.mode !== undefined;
       let mode: string = p.mode ?? 'cloudflare';
       const bare = (items: string[] = []) => items.map((i) => i.replace(/\/(32|128)$/, '')).join(', ');
       const proxys = input({ id: 'p-proxys', value: bare(p.proxys), placeholder: '10.0.5.10, 10.0.5.11' });
       const entete = input({ id: 'p-entete', value: p.entete ?? 'X-Forwarded-For' });
       const reseaux = input({ id: 'p-reseaux', value: bare(p.reseaux), placeholder: '10.0.0.0/8, 192.168.91.0/24' });
-      // Gate 0.39 et plus : entrée interne ouverte en même temps que l'entrée externe.
-      const hasInternal = p.interne !== undefined;
       const intOpen = checkbox('p-int', t('Also open the portal on the company network (internal entry)', 'Ouvrir aussi le portail sur le réseau de l\'entreprise (entrée interne)'), !!p.interne?.actif);
       const intNets = input({ id: 'p-int-reseaux', value: bare(p.interne?.reseaux), placeholder: '10.0.0.0/8, 192.168.91.0/24' });
       const intUrl = input({ id: 'p-int-url', value: p.interne?.url ?? '', placeholder: 'https://gate.lan:8446' });
       const intCode = checkbox('p-int-code', t('Require the authenticator code on the internal entry', 'Exiger le code d\'authentification sur l\'entrée interne'), p.interne?.code_toujours ?? true);
       intOpen.box.addEventListener('change', () => drawModes());
-      const internalOn = () => hasInternal && (mode === 'interne' || intOpen.box.checked);
+      const internalOn = () => mode === 'interne' || intOpen.box.checked;
       const MODES: { id: string; name: string; hint: string; flow: string; team?: boolean }[] = [
-        hasInternal
-          ? { id: 'interne', name: t('None', 'Aucune'), hint: t('Internal entry only: nothing exposed on the Internet', 'Entrée interne seulement : rien d\'exposé sur Internet'), flow: t('Workstation or VPN → HTTPS → Gate → servers', 'Poste ou VPN → HTTPS → Gate → serveurs') }
-          : { id: 'interne', name: t('Internal or VPN', 'Interne ou VPN'), hint: t('Nothing exposed on the Internet', 'Rien d\'exposé sur Internet'), flow: t('Workstation or VPN → HTTPS → Gate → servers', 'Poste ou VPN → HTTPS → Gate → serveurs') },
+        { id: 'interne', name: t('None', 'Aucune'), hint: t('Internal entry only: nothing exposed on the Internet', 'Entrée interne seulement : rien d\'exposé sur Internet'), flow: t('Workstation or VPN → HTTPS → Gate → servers', 'Poste ou VPN → HTTPS → Gate → serveurs') },
         { id: 'cloudflare', name: 'Cloudflare', hint: t('Tunnel: no inbound port', 'Tunnel : aucun port entrant'), flow: t('Browser → Cloudflare ← outbound tunnel ← Gate → servers', 'Navigateur → Cloudflare ← tunnel sortant ← Gate → serveurs') },
         { id: 'direct', name: t('Direct HTTPS', 'HTTPS direct'), hint: t('No proxy, small organisations', 'Sans proxy, petites structures'), flow: t('Browser → HTTPS → Gate → servers', 'Navigateur → HTTPS → Gate → serveurs') },
         { id: 'proxy', name: t('Proxy or WAF', 'Proxy ou WAF'), hint: 'F5, Imperva, HAProxy, Nginx…', team: true, flow: t('Browser → WAF in the DMZ → HTTPS → Gate → servers', 'Navigateur → WAF en DMZ → HTTPS → Gate → serveurs') },
@@ -1451,13 +1444,13 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
             field(t('Trusted proxies', 'Proxys de confiance'), proxys, t('any other address is refused', 'toute autre adresse est refusée')),
             field(t('Visitor address header', 'En-tête de l\'adresse réelle'), entete, t('read from the right: what the visitor writes is ignored', 'lu de droite à gauche : ce que le visiteur écrit est ignoré'))),
           mode === 'proxy' && h('p', { class: 'muted small' }, t('The WAF must let the web socket and WebAssembly files through.', 'Le WAF doit laisser passer le WebSocket et les fichiers WebAssembly.')),
-          (mode === 'direct' || (!hasInternal && mode === 'interne')) && field(t('Allowed networks', 'Réseaux autorisés'), reseaux, mode === 'interne' ? t('empty: private networks', 'vide : les réseaux privés') : t('empty: the whole Internet', 'vide : tout Internet')),
+          mode === 'direct' && field(t('Allowed networks', 'Réseaux autorisés'), reseaux, t('empty: the whole Internet', 'vide : tout Internet')),
           mode === 'direct' && h('p', { class: 'gate-warn' }, t('The Gate is then directly exposed and it holds the vault: limit the allowed networks, or prefer a proxy.', 'La Gate est alors exposée directement et elle détient le coffre : limitez les réseaux autorisés, ou préférez un proxy.')),
           mode === 'relais' && relayBody(),
           mode === 'cloudflare' && managed && cloudflareBody(),
-          hasInternal && h('h3', {}, t('Internal entry', 'Entrée interne')),
-          hasInternal && mode !== 'interne' && intOpen.row,
-          hasInternal && h('p', { class: 'muted small' }, mode === 'interne'
+          h('h3', {}, t('Internal entry', 'Entrée interne')),
+          mode !== 'interne' && intOpen.row,
+          h('p', { class: 'muted small' }, mode === 'interne'
             ? t('Workstations of the company network (or VPN) reach the portal over the HTTPS listener below.', 'Les postes du réseau de l\'entreprise (ou du VPN) joignent le portail par l\'écoute HTTPS ci-dessous.')
             : t('Workstations of the company network reach the portal directly over the HTTPS listener below, while the external entry stays open. The Gate decides the entry from the connection, never from what the browser says.', 'Les postes du réseau de l\'entreprise joignent le portail directement par l\'écoute HTTPS ci-dessous, en même temps que l\'entrée externe. La Gate décide de l\'entrée d\'après la connexion, jamais d\'après ce que dit le navigateur.')),
           internalOn() && h('div', { class: 'row2' },
@@ -1472,17 +1465,109 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
             'L\'écoute HTTPS est coupée sur cette Gate. Réglez PORTUNIA_GATE_PORTAL_TLS_LISTEN=0.0.0.0:8446 dans /etc/portunia-gate/portunia-gate.env, redémarrez la Gate et ouvrez le port.')),
         ].filter(Boolean) as HTMLElement[]);
       };
-      if (hasModes) drawModes();
+      drawModes();
+      // Exposition en trois choix (Portunia 0.98) : depuis Internet par un tunnel Cloudflare, réseau
+      // interne seulement, ou avancé (tous les modes : direct, proxy, relais, deux entrées).
+      type Choice = 'internet' | 'interne' | 'avance';
+      let choice: Choice = mode === 'cloudflare' && !p.interne?.actif ? 'internet' : mode === 'interne' ? 'interne' : 'avance';
+      const wizardBody = h('div', { class: 'admin-section' });
+      const step = (n: number, done: boolean, ...content: (Node | string | false | null | undefined)[]) =>
+        h('div', { class: 'expo-step' }, h('span', { class: `expo-num${done ? ' done' : ''}` }, done ? '✓' : String(n)),
+          h('div', { class: 'expo-step-body' }, ...(content.filter(Boolean) as (Node | string)[])));
+      const verdict = h('p', { class: 'muted small' });
+      const notEnabled = () => !p.actif && h('p', { class: 'gate-warn' }, t('The portal is disabled: turn it on with the switch at the top once the exposure is set.', 'Le portail est désactivé : activez-le avec l\'interrupteur en haut une fois l\'exposition réglée.'));
+      // Appliquer le choix, puis vérifier (adresse publique pour Internet, écoute et certificat sinon).
+      const apply = async (body: Record<string, unknown>, verify: boolean) => {
+        verdict.className = 'muted small';
+        verdict.textContent = t('Applying…', 'Application…');
+        try {
+          await call('PUT', '/admin/portail', body);
+          if (verify) {
+            verdict.textContent = t('Applied; checking the public address…', 'Appliqué ; vérification de l\'adresse publique…');
+            const r = await call<any>('POST', '/admin/portail/tester');
+            verdict.className = r.ok ? 'ok-text small' : 'gate-warn';
+            verdict.textContent = r.message;
+          } else {
+            verdict.className = 'ok-text small';
+            verdict.textContent = t('Applied.', 'Appliqué.');
+          }
+          host.toast(t('Exposure applied', 'Exposition appliquée'));
+          p = await call<any>('GET', '/admin/portail');
+        } catch (e) { verdict.textContent = ''; fail(e); }
+      };
+      const CHOICES: { id: Choice; name: string; hint: string; tip?: string }[] = [
+        { id: 'internet', name: t('From the Internet', 'Depuis Internet'), tip: t('recommended', 'conseillé'), hint: t('Through a Cloudflare tunnel: no port to open, anti-bot included.', 'Par un tunnel Cloudflare : aucun port à ouvrir, anti-robots compris.') },
+        { id: 'interne', name: t('Internal network only', 'Réseau interne seulement'), hint: t('At the office or over VPN, with Let\'s Encrypt or your own certificate.', 'Au bureau ou par VPN, avec Let\'s Encrypt ou votre certificat.') },
+        { id: 'avance', name: t('Advanced', 'Avancé'), hint: t('Port open directly, behind your proxy, relay in a DMZ, two entries.', 'Port ouvert en direct, derrière votre proxy, relais en DMZ, deux entrées.') },
+      ];
+      const internetPanel = () => {
+        const g = managed ?? {};
+        const tunnelOk = g.etat === 'relie';
+        return h('div', { class: 'expo-steps' }, ...[
+          step(1, !!p.url, h('b', {}, t('Portal address', 'Adresse du portail')),
+            field('', url, t('https:// followed by the name you give the portal in Cloudflare', 'https:// suivi du nom donné au portail dans Cloudflare'))),
+          step(2, !!g.jeton_defini && tunnelOk, h('b', {}, t('Cloudflare tunnel', 'Tunnel Cloudflare')),
+            h('p', { class: 'muted small' }, t('In Cloudflare: Networking › Tunnels › Create Tunnel, then copy the installation command (do not run it) and paste it here.', 'Dans Cloudflare : Networking › Tunnels › Create Tunnel, puis copiez la commande d\'installation (ne l\'exécutez pas) et collez-la ici.')),
+            g.jeton_defini && tunnelState,
+            tokenRow,
+            g.jeton_defini && h('div', { class: 'cert-actions' }, small(t('Replace the token', 'Remplacer le jeton'), () => { tokenRow.hidden = false; tunnelToken.focus(); })),
+            g.service && h('p', { class: 'muted small' }, t('Then, in the tunnel: Routes › Add route › Published application, the same name as the address, and this Service URL:', 'Puis, dans le tunnel : Routes › Add route › Published application, le même nom que l\'adresse, et ce Service URL :')),
+            g.service && copyBox(g.service)),
+          step(3, false, h('b', {}, t('Check', 'Vérifier')),
+            h('div', { class: 'cert-actions' }, h('button', { class: 'btn primary', onclick: () => apply({ mode: 'cloudflare', url: url.value.trim(), interne_actif: false }, true) }, t('Apply and check', 'Appliquer et vérifier'))),
+            verdict, notEnabled()),
+          h('details', { class: 'expo-more' }, h('summary', {}, t('More: Portunia and RDP clients from outside, cloudflared version', 'Plus : Portunia et clients RDP de l\'extérieur, version de cloudflared')),
+            ...[g.jeton_defini && cfa && cfAccessBody(), g.jeton_defini && 'maj_auto' in g && tunnelVersion(g)].filter(Boolean) as HTMLElement[]),
+        ].filter(Boolean) as HTMLElement[]);
+      };
+      const internalPanel = () => {
+        const listening = !!https?.ouverte;
+        const certOk = !!p.certificat?.info && p.certificat.info.source !== 'auto' && (p.certificat.jours ?? 0) > 0;
+        return h('div', { class: 'expo-steps' }, ...[
+          step(1, listening, h('b', {}, t('HTTPS listening', 'Écoute HTTPS')), https ? httpsBody() : h('p', { class: 'gate-warn' }, t('HTTPS listening is not available on this Gate.', 'L\'écoute HTTPS n\'est pas disponible sur cette Gate.'))),
+          step(2, !!intUrl.value.trim(), h('b', {}, t('Address on the network', 'Adresse sur le réseau')),
+            h('div', { class: 'row2' },
+              field('', intUrl, t('the one typed at the office; empty: any name of the Gate', 'celle tapée au bureau ; vide : tout nom de la Gate')),
+              field('', intNets, t('allowed networks; empty: private networks', 'réseaux autorisés ; vide : les réseaux privés'))),
+            intCode.row),
+          step(3, certOk, h('b', {}, t('Certificate', 'Certificat')), certificate ? certBox : null),
+          step(4, false, h('b', {}, t('Apply', 'Appliquer')),
+            h('div', { class: 'cert-actions' }, h('button', { class: 'btn primary', onclick: () => apply({
+              mode: 'interne', interne_actif: true, interne_reseaux: [intNets.value], interne_url: intUrl.value.trim(), interne_code_toujours: intCode.box.checked,
+            }, false) }, t('Apply', 'Appliquer'))),
+            verdict, notEnabled()),
+        ].filter(Boolean) as HTMLElement[]);
+      };
+      const drawWizard = () => {
+        wizardBody.replaceChildren(
+          h('p', { class: 'muted' }, t('Where do your users open the portal from? One choice; the Gate sets the rest.', 'D\'où vos utilisateurs ouvrent-ils le portail ? Un choix ; la Gate règle le reste.')),
+          h('div', { class: 'expo-choices' }, ...CHOICES.map((c) => h('button', {
+            type: 'button', class: `expo-choice${c.id === choice ? ' on' : ''}`, 'aria-pressed': String(c.id === choice),
+            onclick: () => {
+              choice = c.id;
+              if (choice === 'internet') mode = 'cloudflare';
+              if (choice === 'interne') mode = 'interne';
+              verdict.textContent = '';
+              drawWizard();
+            },
+          }, h('span', { class: 'expo-name' }, h('b', {}, c.name), c.tip ? h('span', { class: 'chip ok' }, c.tip) : null), h('span', { class: 'muted small' }, c.hint)))),
+          choice === 'internet' ? internetPanel() : choice === 'interne' ? internalPanel() : h('div', {},
+            modeBody,
+            field(t('Public address', 'Adresse publique'), url, t('the one visitors type; checked at every connection', 'celle que tapent les visiteurs ; vérifiée à chaque connexion')),
+            h('p', { class: 'muted small' }, t('Advanced: save with the button at the bottom of the page.', 'Avancé : enregistrez avec le bouton en bas de la page.'))));
+        if (choice === 'avance') drawModes();
+      };
+      drawWizard();
       const save = h('button', { class: 'btn primary', onclick: async () => {
         const body: Record<string, unknown> = {
           url: url.value.trim(), groupe: groupe.value, duree_h: Number(duree.value), inactivite_min: Number(idle.value),
           presse_papiers: clip.box.checked, turnstile_site: site.value.trim(),
         };
-        if (hasCodeSetting) body.code_toujours = codeAlways.box.checked;
+        body.code_toujours = codeAlways.box.checked;
         if (secret.value.trim()) body.turnstile_secret = secret.value.trim();
         if (!site.value.trim() && p.turnstile_secret_defini) body.turnstile_secret = '';
-        if (hasModes) Object.assign(body, { mode, proxys: [proxys.value], entete: entete.value.trim(), reseaux: [reseaux.value] });
-        if (hasInternal) Object.assign(body, {
+        Object.assign(body, { mode, proxys: [proxys.value], entete: entete.value.trim(), reseaux: [reseaux.value] });
+        Object.assign(body, {
           interne_actif: mode === 'interne' || intOpen.box.checked, interne_reseaux: [intNets.value],
           interne_url: intUrl.value.trim(), interne_code_toujours: intCode.box.checked,
         });
@@ -1497,21 +1582,14 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
           stat(p.sessions_en_cours, t('open web sessions', 'sessions web en cours')), stat(p.connexions_jour, t('sign-ins today', 'connexions aujourd\'hui')), stat(p.echecs_jour, t('failures today', 'échecs aujourd\'hui')),
           (p.mode ?? 'cloudflare') === 'cloudflare' && h('div', { class: 'portal-stat' }, h('b', { class: `chip ${tunnel[0]}` }, tunnel[1]), h('span', {}, t('Cloudflare tunnel', 'tunnel Cloudflare')))),
         h('div', {}, closeAll),
-        hasModes && h('h3', {}, hasInternal ? t('External entry', 'Entrée externe') : t('Exposure mode', 'Mode d\'exposition')),
-        hasModes && modeBody,
-        h('h3', {}, t('Address', 'Adresse')),
-        field(t('Public address', 'Adresse publique'), url, t('the one visitors type; checked at every connection', 'celle que tapent les visiteurs ; vérifiée à chaque connexion')),
-        h('p', { class: 'muted small' }, t(
-          mode !== 'cloudflare' || managed ? '' : `The Gate serves the portal on ${p.ecoute.tunnel} (Cloudflare Tunnel)${p.ecoute.proxy ? ` and ${p.ecoute.proxy} over HTTPS (Cloudflare proxy, Cloudflare addresses only)` : ''}. Install the tunnel: sudo bash installer.sh portal.`,
-          mode !== 'cloudflare' || managed ? '' : `La Gate sert le portail sur ${p.ecoute.tunnel} (Cloudflare Tunnel)${p.ecoute.proxy ? ` et ${p.ecoute.proxy} en HTTPS (proxy Cloudflare, adresses de Cloudflare seulement)` : ''}. Installer le tunnel : sudo bash installer.sh portail.`)),
+        h('h3', {}, t('Exposure', 'Exposition')),
+        wizardBody,
         h('h3', {}, t('Who and for how long', 'Qui et combien de temps')),
         field(t('Allowed group', 'Groupe autorisé'), groupe, groupMissing ? t(`the group « ${p.groupe} » does not exist yet: create it in Groups and add the accounts to it`, `le groupe « ${p.groupe} » n'existe pas encore : créez-le dans Groupes et ajoutez-y les comptes`) : t('only its members can sign in to the portal', 'seuls ses membres peuvent se connecter au portail')),
         h('div', { class: 'row2' }, field(t('Web session duration', 'Durée d\'une session web'), duree), field(t('Close after inactivity', 'Fermeture après inactivité'), idle)),
         clip.row,
-        hasCodeSetting && codeAlways.row,
-        h('p', { class: 'muted small' }, hasCodeSetting
-          ? t('Password always required. Code: this box applies to accounts that follow the general setting; an account with its own sign-in combinations follows them (« password »: no code, « password+totp »: code). First sign-in and lost code are handled in Portunia. Servers in jump mode: only with Portunia for now.', 'Mot de passe toujours exigé. Code : cette case vaut pour les comptes qui suivent le réglage général ; un compte qui a ses propres combinaisons de connexion les suit (« password » : sans code, « password+totp » : avec code). Première connexion et code perdu se font dans Portunia. Serveurs en mode rebond et Bureau à distance : seulement avec Portunia pour l\'instant.')
-          : t('Always required on the portal: password and code. First sign-in and lost code are handled in Portunia. Servers in jump mode: only with Portunia for now.', 'Toujours exigés sur le portail : mot de passe et code. Première connexion et code perdu se font dans Portunia. Serveurs en mode rebond et Bureau à distance : seulement avec Portunia pour l\'instant.')),
+        codeAlways.row,
+        h('p', { class: 'muted small' }, t('Password always required. Code: this box applies to accounts that follow the general setting; an account with its own sign-in combinations follows them (« password »: no code, « password+totp »: code). First sign-in and lost code are handled in Portunia. Servers in jump mode: only with Portunia for now.', 'Mot de passe toujours exigé. Code : cette case vaut pour les comptes qui suivent le réglage général ; un compte qui a ses propres combinaisons de connexion les suit (« password » : sans code, « password+totp » : avec code). Première connexion et code perdu se font dans Portunia. Serveurs en mode rebond et Bureau à distance : seulement avec Portunia pour l\'instant.')),
         h('h3', {}, t('Anti-bot (Cloudflare Turnstile)', 'Anti-robots (Cloudflare Turnstile)')),
         h('div', { class: 'row2' }, field(t('Site key', 'Clé du site'), site), field(t('Secret key', 'Clé secrète'), secret, t('kept encrypted by the Gate', 'gardée chiffrée par la Gate'))),
         h('div', {}, save),

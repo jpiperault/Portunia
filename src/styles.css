@@ -815,6 +815,19 @@ strong.lvl-warn, .lvl-warn:not(.dash-fill) { color: #d29922; } strong.lvl-crit, 
 .expo-mode:disabled { opacity: .6; cursor: not-allowed; }
 .expo-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; }
 .expo-flow { margin: 0; padding: 8px 10px; background: var(--card); border-radius: 6px; font-size: 12.5px; color: var(--text-2); }
+/* Exposition en trois choix (Portunia 0.98) */
+.expo-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.expo-choice { display: flex; flex-direction: column; gap: 6px; padding: 14px; text-align: left; background: var(--work); border: 2px solid var(--line); border-radius: 10px; color: var(--text); cursor: pointer; }
+.expo-choice.on { background: var(--accent-soft); border-color: var(--accent); }
+.expo-choice .expo-name { font-size: 14px; justify-content: flex-start; }
+.expo-steps { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.expo-step { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
+.expo-step + .expo-step { border-top: 1px solid var(--line-soft); }
+.expo-num { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 12px; }
+.expo-num.done { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
+.expo-step-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.expo-more { margin-top: 6px; }
+.expo-more summary { cursor: pointer; color: var(--text-2); font-size: 12.5px; padding: 6px 0; }
 .tunnel-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
 .tunnel-steps li > * { margin-top: 6px; }
 .tunnel-token { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
