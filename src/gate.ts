@@ -1558,6 +1558,39 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         if (choice === 'avance') drawModes();
       };
       drawWizard();
+      // Domaine des interfaces web (Gate 0.59) : chacune sur son propre hôte, hors de l'adresse du portail.
+      const hasWebDomain = 'web_domaine' in p;
+      const webDomain = input({ id: 'p-web-domaine', value: p.web_domaine ?? '', placeholder: t('web.your-domain.com', 'web.votre-domaine.fr') });
+      const intWebDomain = input({ id: 'p-int-web-domaine', value: p.interne?.web_domaine ?? '', placeholder: 'web.gate.lan' });
+      let webTargets = 0;
+      try { webTargets = (await call<{ cibles: any[] }>('GET', '/admin/cibles')).cibles.filter((c) => c.protocole === 'http' || c.protocole === 'https').length; } catch { /* compte sans ce droit */ }
+      const sharedEntries = [
+        (p.mode ?? 'cloudflare') !== 'interne' && !p.web_domaine && t('external', 'externe'),
+        p.interne?.actif && !p.interne?.web_domaine && t('internal', 'interne'),
+      ].filter(Boolean) as string[];
+      const webDomainBlock = () => h('div', { class: 'admin-section' }, ...[
+        h('h3', {}, t('Web interfaces', 'Interfaces web')),
+        h('p', { class: 'muted small' }, t(
+          'With a domain, each web interface opens on its own host (name-identifier.domain): an application can read neither the portal\'s session nor another application\'s. Empty: the interfaces stay under /web/<name>, on the portal\'s address.',
+          'Avec un domaine, chaque interface web s\'ouvre sur son propre hôte (nom-identifiant.domaine) : une application ne peut lire ni la session du portail ni celle d\'une autre application. Vide : les interfaces restent sous /web/<nom>, à l\'adresse du portail.')),
+        !hasWebDomain && h('p', { class: 'gate-warn' }, t('This setting needs Portunia Gate 0.59 or later: update the Gate (Status page).', 'Ce réglage demande Portunia Gate 0.59 ou plus : mettez la Gate à jour (page État).')),
+        hasWebDomain && p.actif && webTargets > 0 && sharedEntries.length > 0 && h('p', { class: 'gate-warn' }, t(
+          `${webTargets} web interface(s) share the portal's address on the ${sharedEntries.join(' and ')} entry: only publish trusted applications there, or set a domain.`,
+          `${webTargets} interface(s) web partagent l'adresse du portail sur l'entrée ${sharedEntries.join(' et ')} : n'y publiez que des applications de confiance, ou réglez un domaine.`)),
+        hasWebDomain && h('div', { class: 'row2' },
+          field(t('Domain of the web interfaces', 'Domaine des interfaces web'), webDomain, t('external entry; empty: on the portal\'s address', 'entrée externe ; vide : à l\'adresse du portail')),
+          field(t('Domain on the internal entry', 'Domaine sur l\'entrée interne'), intWebDomain, t('for workstations of the company network', 'pour les postes du réseau de l\'entreprise'))),
+        hasWebDomain && h('p', { class: 'muted small' }, t(
+          'Before saving: a wildcard DNS name (*.domain) must lead to the portal, and the portal\'s certificate must cover it (Let\'s Encrypt: DNS-01 check). Behind Cloudflare, the free certificate covers one level only: give your zone itself as the domain (your-domain.com), and add a wildcard route to the tunnel.',
+          'Avant d\'enregistrer : un nom générique (*.domaine) doit mener au portail dans le DNS, et le certificat du portail doit le couvrir (Let\'s Encrypt : vérification DNS-01). Derrière Cloudflare, le certificat gratuit ne couvre qu\'un niveau : donnez votre zone elle-même comme domaine (votre-domaine.fr), et ajoutez une route générique au tunnel.')),
+        hasWebDomain && h('div', {}, h('button', { class: 'btn', onclick: async () => {
+          try {
+            await call('PUT', '/admin/portail', { web_domaine: webDomain.value.trim(), interne_web_domaine: intWebDomain.value.trim() });
+            host.toast(t('Domain of the web interfaces saved', 'Domaine des interfaces web enregistré'));
+            reload();
+          } catch (e) { fail(e); }
+        } }, t('Save the domain', 'Enregistrer le domaine'))),
+      ].filter(Boolean) as HTMLElement[]);
       const save = h('button', { class: 'btn primary', onclick: async () => {
         const body: Record<string, unknown> = {
           url: url.value.trim(), groupe: groupe.value, duree_h: Number(duree.value), inactivite_min: Number(idle.value),
@@ -1584,6 +1617,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         h('div', {}, closeAll),
         h('h3', {}, t('Exposure', 'Exposition')),
         wizardBody,
+        webDomainBlock(),
         h('h3', {}, t('Who and for how long', 'Qui et combien de temps')),
         field(t('Allowed group', 'Groupe autorisé'), groupe, groupMissing ? t(`the group « ${p.groupe} » does not exist yet: create it in Groups and add the accounts to it`, `le groupe « ${p.groupe} » n'existe pas encore : créez-le dans Groupes et ajoutez-y les comptes`) : t('only its members can sign in to the portal', 'seuls ses membres peuvent se connecter au portail')),
         h('div', { class: 'row2' }, field(t('Web session duration', 'Durée d\'une session web'), duree), field(t('Close after inactivity', 'Fermeture après inactivité'), idle)),
