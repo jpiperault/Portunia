@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portunia — remote sessions and access gateway</title>
+<meta name="description" content="Portunia puts SSH, Remote Desktop, files and web consoles in one window. Portunia Gate stands in front of your servers: who gets in, where, recorded and audited.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Portunia">
+    <img src="logo.svg" alt="" width="30" height="30"><b>Portunia<i>.</i></b>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#portunia">Portunia</a>
+    <a href="#gate">Portunia Gate</a>
+    <a href="#securite" data-fr="Sécurité">Security</a>
+    <a href="#offres" data-fr="Offres">Editions</a>
+    <a href="#installer" data-fr="Installer">Install</a>
+  </nav>
+  <div class="nav-end">
+    <button type="button" id="lang" class="lang" aria-label="Français / English">FR</button>
+    <a class="btn primary" href="https://github.com/jpiperault/Portunia-releases/releases/latest" data-fr="Télécharger">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow" data-fr="Sessions distantes · Passerelle d'accès">Remote sessions · Access gateway</p>
+    <h1 data-fr="Toutes vos sessions distantes dans une fenêtre. Et une porte devant vos serveurs.">All your remote sessions in one window. And a gate in front of your servers.</h1>
+    <p class="lead" data-fr="Portunia réunit SSH, Bureau à distance, fichiers et consoles web sur votre poste. Portunia Gate se place devant vos serveurs : elle vérifie qui entre, décide où, enregistre les sessions et garde un journal qu'on ne peut pas réécrire.">Portunia brings SSH, Remote Desktop, files and web consoles together on your desk. Portunia Gate stands in front of your servers: it checks who gets in, decides where, records the sessions and keeps a log that cannot be rewritten.</p>
+    <div class="cta">
+      <a class="btn primary big" href="https://github.com/jpiperault/Portunia-releases/releases/latest" data-fr="Télécharger Portunia">Download Portunia</a>
+      <a class="btn big" href="#installer" data-fr="Installer la Gate">Install the Gate</a>
+    </div>
+    <p class="small muted" data-fr="Windows et macOS · gratuit pour un usage personnel · la Gate s'installe sur Debian ou Ubuntu en une commande">Windows and macOS · free for personal use · the Gate installs on Debian or Ubuntu with one command</p>
+  </div>
+
+  <!-- Illustration : fenêtre stylisée, pas une capture d'écran. -->
+  <div class="mock" aria-hidden="true">
+    <div class="mock-bar"><span></span><span></span><span></span><em>Portunia</em></div>
+    <div class="mock-body">
+      <div class="mock-side">
+        <div class="mock-h" data-fr="Sessions">Sessions</div>
+        <div class="mock-row on"><i class="dot ok"></i>web-01 <small>SSH</small></div>
+        <div class="mock-row"><i class="dot ok"></i>db-01 <small>SSH</small></div>
+        <div class="mock-row"><i class="dot ok"></i>srv-compta <small>RDP</small></div>
+        <div class="mock-row"><i class="dot off"></i>nas <small>SFTP</small></div>
+        <div class="mock-h">Gates</div>
+        <div class="mock-row"><i class="dot ok"></i>gate.acme <small data-fr="coffre">vault</small></div>
+        <div class="mock-row sub">vcenter <small>HTTPS</small></div>
+        <div class="mock-row sub">fw-01 <small data-fr="rebond">jump</small></div>
+      </div>
+      <div class="mock-main">
+        <div class="mock-tabs"><span class="on">web-01</span><span>srv-compta</span><span>nas</span></div>
+        <pre class="mock-term"><b>deploy@web-01</b>:~$ systemctl status nginx
+<span class="g">● nginx.service</span> - A high performance web server
+   Active: <span class="g">active (running)</span> since Mon 09:12
+<b>deploy@web-01</b>:~$ tail -n 2 /var/log/nginx/error.log
+<span class="r">[error]</span> upstream timed out <span class="c">10.0.2.14</span>
+<b>deploy@web-01</b>:~$ <span class="cur">_</span></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="strip" aria-label="Protocols">
+  <span>SSH</span><span data-fr="Bureau à distance">Remote Desktop</span><span>VNC</span><span>SFTP</span><span>FTP / FTPS</span><span>S3</span><span data-fr="Interfaces web">Web consoles</span><span>Telnet</span><span data-fr="Port série">Serial port</span><span data-fr="Shells locaux">Local shells</span><span>Proxmox VE</span>
+</section>
+
+<section id="portunia" class="block">
+  <p class="eyebrow" data-fr="Le client">The client</p>
+  <h2 data-fr="Portunia : un seul outil pour se connecter à tout">Portunia: one tool to connect to everything</h2>
+  <p class="lead" data-fr="Une application légère pour Windows et macOS. Chaque protocole est une extension : vous n'activez que ce qui vous sert.">A lightweight application for Windows and macOS. Each protocol is an extension: you only turn on what you use.</p>
+  <div class="grid">
+    <article>
+      <h3 data-fr="Tout dans des onglets">Everything in tabs</h3>
+      <p data-fr="Terminaux SSH, Bureau à distance, VNC et consoles web côte à côte. Écran partagé jusqu'à quatre sessions, et la même commande tapée sur plusieurs serveurs à la fois.">SSH terminals, Remote Desktop, VNC and web consoles side by side. Split screen up to four sessions, and the same command typed on several servers at once.</p>
+    </article>
+    <article>
+      <h3 data-fr="Les fichiers à portée de main">Files within reach</h3>
+      <p data-fr="Deux volets, ce PC à gauche et le serveur à droite : SFTP, FTP, FTPS et S3. File de transferts avec reprise, comparaison et synchronisation de dossiers.">Two panes, this PC on the left and the server on the right: SFTP, FTP, FTPS and S3. Transfer queue with resume, folder comparison and synchronisation.</p>
+    </article>
+    <article>
+      <h3 data-fr="Vos habitudes, reprises">Your habits, carried over</h3>
+      <p data-fr="Import depuis PuTTY, mRemoteNG et ~/.ssh/config. Dossiers, recherche, palette de commandes, connexion rapide en tapant une adresse.">Import from PuTTY, mRemoteNG and ~/.ssh/config. Folders, search, command palette, quick connection by typing an address.</p>
+    </article>
+    <article>
+      <h3 data-fr="Les outils de l'administrateur">The administrator's tools</h3>
+      <p data-fr="Tunnels SSH, rebonds enchaînés, clés créées et installées en un clic, ping, traceroute, test de ports, Wake-on-LAN, notes par session.">SSH tunnels, chained jump hosts, keys created and installed in one click, ping, traceroute, port tests, Wake-on-LAN, notes per session.</p>
+    </article>
+    <article>
+      <h3>Proxmox VE <span class="tag">Pro</span></h3>
+      <p data-fr="Nœuds, machines virtuelles et conteneurs dans la barre latérale : créer, démarrer, consoles, instantanés, sauvegardes, pare-feu, réseau.">Nodes, virtual machines and containers in the sidebar: create, start, consoles, snapshots, backups, firewall, network.</p>
+    </article>
+    <article>
+      <h3 data-fr="Vos secrets restent chez vous">Your secrets stay with you</h3>
+      <p data-fr="Mots de passe dans le gestionnaire d'identifiants du système, jamais en clair sur le disque. Verrouillage par mot de passe maître, Windows Hello ou Touch ID. Aucun compte en ligne.">Passwords in the system credential store, never in clear text on disk. Lock with a master password, Windows Hello or Touch ID. No online account.</p>
+    </article>
+  </div>
+</section>
+
+<section id="gate" class="block alt">
+  <p class="eyebrow" data-fr="La passerelle">The gateway</p>
+  <h2 data-fr="Portunia Gate : le point de passage vers vos serveurs">Portunia Gate: the way through to your servers</h2>
+  <p class="lead" data-fr="Les utilisateurs passent par la Gate pour atteindre les serveurs. Elle vérifie qui ils sont, décide où ils peuvent aller, fournit si besoin le compte du serveur sans jamais le montrer, et enregistre.">Users go through the Gate to reach the servers. It checks who they are, decides where they may go, supplies the server account when needed without ever showing it, and records.</p>
+
+  <div class="flow" role="img" aria-label="User, then Portunia Gate, then servers" data-fr-aria="Utilisateur, puis Portunia Gate, puis serveurs">
+    <div class="flow-col">
+      <div class="node" data-fr="Portunia">Portunia</div>
+      <div class="node" data-fr="Navigateur (portail web)">Browser (web portal)</div>
+      <div class="node" data-fr="ssh, PuTTY, mstsc…">ssh, PuTTY, mstsc…</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="node gate">
+      <b>Portunia Gate</b>
+      <span data-fr="identité · règles · coffre · enregistrement · journal">identity · rules · vault · recording · log</span>
+    </div>
+    <div class="arrow">→</div>
+    <div class="flow-col">
+      <div class="node" data-fr="Linux, équipements réseau (SSH)">Linux, network equipment (SSH)</div>
+      <div class="node" data-fr="Windows (Bureau à distance)">Windows (Remote Desktop)</div>
+      <div class="node" data-fr="Consoles web (vCenter, iDRAC, pare-feu…)">Web consoles (vCenter, iDRAC, firewalls…)</div>
+    </div>
+  </div>
+
+  <div class="modes">
+    <div><b data-fr="Rebond">Jump</b><p data-fr="Relais de bout en bout : la Gate trace la connexion sans en voir le contenu.">End-to-end relay: the Gate traces the connection without seeing its content.</p></div>
+    <div><b data-fr="Enregistré">Recorded</b><p data-fr="La Gate relaie et enregistre ; l'utilisateur tape ses propres identifiants.">The Gate relays and records; the user types their own credentials.</p></div>
+    <div><b data-fr="Coffre">Vault</b><p data-fr="La Gate fournit le compte du serveur. L'utilisateur ne connaît jamais le mot de passe.">The Gate supplies the server account. The user never knows the password.</p></div>
+  </div>
+
+  <div class="grid">
+    <article>
+      <h3 data-fr="Qui entre, et où">Who gets in, and where</h3>
+      <p data-fr="Mot de passe, clé SSH et code à usage unique, combinables. Des règles relient un groupe à des serveurs, avec jours, heures et date d'expiration. Ce qui n'est pas permis est refusé.">Password, SSH key and one-time code, combined as you wish. Rules link a group to servers, with days, hours and an expiry date. What is not allowed is refused.</p>
+    </article>
+    <article>
+      <h3 data-fr="Relire une session comme une vidéo">Replay a session like a video</h3>
+      <p data-fr="Frappes en sous-titres, temps morts sautés, commandes sensibles signalées, recherche dans toutes les sessions. Les mots de passe tapés sont masqués. Suivi en direct et coupure d'une session ouverte.">Keystrokes as subtitles, idle time skipped, sensitive commands flagged, search across all sessions. Typed passwords are masked. Live view and cut-off of an open session.</p>
+    </article>
+    <article>
+      <h3 data-fr="Un journal qu'on ne réécrit pas">A log that cannot be rewritten</h3>
+      <p data-fr="Chaque événement porte l'empreinte du précédent : une ligne supprimée ou modifiée se voit. Chaque relecture et chaque export sont eux-mêmes tracés.">Each event carries the fingerprint of the previous one: a deleted or changed line shows. Every replay and every export is itself logged.</p>
+    </article>
+    <article>
+      <h3 data-fr="Approbation des accès">Access approval</h3>
+      <p data-fr="Une règle peut exiger l'accord d'un approbateur, pour une durée, avec motif et ticket. Décision depuis Portunia, le portail ou le téléphone ; notifications par courriel, Teams et webhook.">A rule can require an approver's agreement, for a set time, with a reason and a ticket. Decide from Portunia, the portal or a phone; notifications by e-mail, Teams and webhook.</p>
+    </article>
+    <article>
+      <h3 data-fr="Un portail web, sans rien installer">A web portal, nothing to install</h3>
+      <p data-fr="Terminal, Bureau à distance et consoles web dans le navigateur. Publié par un tunnel Cloudflare sans port ouvert, sur le réseau interne, derrière votre proxy ou par un relais en DMZ.">Terminal, Remote Desktop and web consoles in the browser. Published through a Cloudflare tunnel with no open port, on the internal network, behind your proxy or through a relay in a DMZ.</p>
+    </article>
+    <article>
+      <h3 data-fr="Assistance à distance">Remote assistance</h3>
+      <p data-fr="Dépanner quelqu'un sur son PC Windows : il lance un petit programme, vous lit un code, et choisit voir seulement ou voir et contrôler. Chiffré de bout en bout, la Gate ne fait que relayer.">Help someone on their Windows PC: they run a small program, read you a code, and choose view only or view and control. End-to-end encrypted, the Gate only relays.</p>
+    </article>
+  </div>
+</section>
+
+<section class="block">
+  <p class="eyebrow" data-fr="Pourquoi Portunia">Why Portunia</p>
+  <h2 data-fr="Le client et la passerelle sont faits l'un pour l'autre">The client and the gateway are made for each other</h2>
+  <div class="grid three">
+    <article>
+      <h3 data-fr="Une passerelle qui tient en une commande">A gateway that fits in one command</h3>
+      <p data-fr="Un assistant, cinq questions, et la Gate tourne. Un processeur, 2 Go de mémoire et 10 Go de disque suffisent ; une machine virtuelle ou un conteneur LXC conviennent.">One assistant, five questions, and the Gate is running. One processor, 2 GB of memory and 10 GB of disk are enough; a virtual machine or an LXC container will do.</p>
+    </article>
+    <article>
+      <h3 data-fr="Rien à installer sur les serveurs">Nothing to install on the servers</h3>
+      <p data-fr="Pas d'agent. La Gate parle SSH, RDP et HTTP aux serveurs tels qu'ils sont, y compris aux équipements réseau et aux consoles d'administration.">No agent. The Gate speaks SSH, RDP and HTTP to servers as they are, including network equipment and administration consoles.</p>
+    </article>
+    <article>
+      <h3 data-fr="Tout s'administre depuis le poste">Everything is managed from the desk</h3>
+      <p data-fr="Serveurs, comptes, règles, portail, certificats, mises à jour et audit se règlent dans Portunia. Et tout existe aussi en ligne de commande sur le serveur.">Servers, accounts, rules, portal, certificates, updates and audit are set in Portunia. And everything also exists on the command line on the server.</p>
+    </article>
+    <article>
+      <h3 data-fr="Vos outils continuent de marcher">Your tools keep working</h3>
+      <p data-fr="OpenSSH, PuTTY, WinSCP, mstsc, Windows App, Remmina : tout client SSH ou RDP passe par la Gate, avec les mêmes règles et les mêmes enregistrements.">OpenSSH, PuTTY, WinSCP, mstsc, Windows App, Remmina: any SSH or RDP client goes through the Gate, with the same rules and the same recordings.</p>
+    </article>
+    <article>
+      <h3 data-fr="Chez vous, pas chez nous">On your premises, not ours</h3>
+      <p data-fr="La Gate tourne sur votre serveur, avec votre base et vos clés. Les licences se vérifient hors ligne. Aucune donnée ne passe par un service de Portunia.">The Gate runs on your server, with your database and your keys. Licences are checked offline. No data goes through a Portunia service.</p>
+    </article>
+    <article>
+      <h3 data-fr="Du poste au téléphone">From the desk to the phone</h3>
+      <p data-fr="Une application Android pour ouvrir le portail, se connecter par empreinte et répondre aux demandes d'approbation.">An Android application to open the portal, sign in with a fingerprint and answer approval requests.</p>
+    </article>
+  </div>
+</section>
+
+<section id="securite" class="block alt">
+  <p class="eyebrow" data-fr="Sécurité">Security</p>
+  <h2 data-fr="Conçue pour garder des accès sensibles">Built to guard sensitive access</h2>
+  <ul class="checks">
+    <li data-fr="<b>De bout en bout.</b> Le mode rebond est chiffré de bout en bout : la Gate ne voit pas le contenu de la session."><b>End to end.</b> Jump mode is encrypted end to end: the Gate does not see the content of the session.</li>
+    <li data-fr="<b>Coffre.</b> Mots de passe et clés des serveurs chiffrés par une clé que vous gardez ; en interface web, le mot de passe n'arrive jamais dans le navigateur."><b>Vault.</b> Server passwords and keys are encrypted with a key you keep; for web consoles, the password never reaches the browser.</li>
+    <li data-fr="<b>Empreintes épinglées.</b> Portunia épingle le certificat de la Gate, la Gate épingle chaque serveur. Une clé qui change bloque la connexion."><b>Pinned fingerprints.</b> Portunia pins the Gate's certificate, the Gate pins each server. A key that changes blocks the connection.</li>
+    <li data-fr="<b>Isolation.</b> Chaque console web relayée peut avoir son propre nom d'hôte, isolé du portail et des autres consoles."><b>Isolation.</b> Each relayed web console can have its own host name, isolated from the portal and from the other consoles.</li>
+    <li data-fr="<b>Preuves.</b> Enregistrements signés, journal chaîné, relectures et exports tracés."><b>Evidence.</b> Signed recordings, chained log, replays and exports logged.</li>
+    <li data-fr="<b>Durcissement.</b> La Gate tourne sous un compte sans privilèges ; un durcissement du serveur est proposé, avec simulation et retour en arrière."><b>Hardening.</b> The Gate runs under an unprivileged account; server hardening is offered, with a dry run and a way back.</li>
+    <li data-fr="<b>Mises à jour.</b> Celles de Portunia sont signées. Pour la Gate : empreinte du paquet vérifiée, sauvegarde avant installation et retour en arrière automatique si la nouvelle version ne démarre pas."><b>Updates.</b> Portunia's updates are signed. For the Gate: package checksum verified, backup before installing and automatic rollback if the new version does not start.</li>
+  </ul>
+</section>
+
+<section id="offres" class="block">
+  <p class="eyebrow" data-fr="Offres">Editions</p>
+  <h2 data-fr="Gratuit pour commencer, sans rien brider">Free to start, with nothing held back</h2>
+  <p class="lead" data-fr="Tous les protocoles sont dans l'édition gratuite. Les éditions payantes ajoutent ce qui sert aux professionnels et aux équipes.">Every protocol is in the free edition. The paid editions add what professionals and teams need.</p>
+  <div class="plans">
+    <article>
+      <h3 data-fr="Gratuit">Free</h3>
+      <p class="muted" data-fr="Usage personnel">Personal use</p>
+      <ul>
+        <li data-fr="Tous les protocoles">All protocols</li>
+        <li data-fr="Onglets, écran partagé, saisie multiple">Tabs, split screen, multi-input</li>
+        <li data-fr="Tunnels, rebonds, clés SSH">Tunnels, jump hosts, SSH keys</li>
+        <li data-fr="SFTP et FTP à deux volets">Two-pane SFTP and FTP</li>
+        <li data-fr="Connexion aux serveurs d'une Gate">Connecting to a Gate's servers</li>
+        <li data-fr="Assistance à distance">Remote assistance</li>
+      </ul>
+    </article>
+    <article class="mid">
+      <h3>Pro</h3>
+      <p class="muted" data-fr="Administrateurs et indépendants">Administrators and freelancers</p>
+      <ul>
+        <li data-fr="Tout le gratuit, et :">Everything in Free, and:</li>
+        <li data-fr="Proxmox VE, conteneurs, tableau de bord du serveur">Proxmox VE, containers, server dashboard</li>
+        <li data-fr="Commande sur plusieurs serveurs">Command on several servers</li>
+        <li data-fr="Stockage S3, synchronisation de dossiers">S3 storage, folder synchronisation</li>
+        <li data-fr="Supervision et enregistrement des terminaux">Monitoring and terminal recording</li>
+        <li data-fr="Navigation par la Gate, mise à jour de la Gate depuis Portunia">Browsing through the Gate, Gate updates from Portunia</li>
+      </ul>
+    </article>
+    <article>
+      <h3 data-fr="Équipes">Teams</h3>
+      <p class="muted" data-fr="Entreprises et prestataires">Companies and service providers</p>
+      <ul>
+        <li data-fr="Tout Pro, et :">Everything in Pro, and:</li>
+        <li data-fr="Administration de la Gate depuis Portunia">Gate administration from Portunia</li>
+        <li data-fr="Audit : relecture des sessions et journal">Audit: session replay and log</li>
+        <li data-fr="Portail derrière un proxy ou un WAF">Portal behind a proxy or WAF</li>
+        <li data-fr="Relais dédié en DMZ">Dedicated relay in a DMZ</li>
+      </ul>
+    </article>
+  </div>
+  <p class="small muted center" data-fr="Licences signées, vérifiées hors ligne, sans compte en ligne.">Signed licences, checked offline, no online account.</p>
+</section>
+
+<section id="installer" class="block alt">
+  <p class="eyebrow" data-fr="Installer">Install</p>
+  <h2 data-fr="En service en quelques minutes">Up and running in minutes</h2>
+  <div class="install">
+    <article>
+      <h3>Portunia</h3>
+      <p data-fr="Windows, macOS 11 ou plus récent (Apple Silicon et Intel). L'application se met à jour toute seule.">Windows, macOS 11 or later (Apple Silicon and Intel). The application updates itself.</p>
+      <a class="btn primary" href="https://github.com/jpiperault/Portunia-releases/releases/latest" data-fr="Télécharger Portunia">Download Portunia</a>
+      <a class="btn" href="https://github.com/jpiperault/Portunia-releases/blob/main/docs/user-guide.md" data-fr="Guide d'utilisation" data-fr-href="https://github.com/jpiperault/Portunia-releases/blob/main/docs/guide-utilisation.md">User guide</a>
+    </article>
+    <article>
+      <h3>Portunia Gate</h3>
+      <p data-fr="Debian 12 ou 13, Ubuntu 22.04 ou plus récent, x86-64. L'assistant vérifie le paquet, installe PostgreSQL et pose cinq questions.">Debian 12 or 13, Ubuntu 22.04 or later, x86-64. The assistant checks the package, installs PostgreSQL and asks five questions.</p>
+<pre class="code"><code>curl -fsSLO https://github.com/jpiperault/Portunia-Gate-releases/releases/latest/download/installer.sh
+sudo bash installer.sh</code></pre>
+      <a class="btn" href="https://github.com/jpiperault/Portunia-Gate-releases/blob/main/docs/administration-guide.md" data-fr="Guide d'administration" data-fr-href="https://github.com/jpiperault/Portunia-Gate-releases/blob/main/docs/guide-administration.md">Administration guide</a>
+      <a class="btn" href="https://github.com/jpiperault/Portunia-Gate-releases/blob/main/docs/command-line.md" data-fr="Ligne de commande" data-fr-href="https://github.com/jpiperault/Portunia-Gate-releases/blob/main/docs/ligne-de-commande.md">Command line</a>
+    </article>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="brand"><img src="logo.svg" alt="" width="22" height="22"><b>Portunia<i>.</i></b></div>
+  <p class="small muted" data-fr="© Portunia. Tous droits réservés. Portunia et Portunia Gate s'appuient sur des logiciels libres (Tauri, russh, IronRDP, xterm.js…), sous licences MIT et Apache 2.0.">© Portunia. All rights reserved. Portunia and Portunia Gate build on open-source software (Tauri, russh, IronRDP, xterm.js…), under the MIT and Apache 2.0 licences.</p>
+</footer>
+
+<script>
+// Deux langues dans la même page : l'anglais est dans le HTML, le français dans data-fr.
+(function () {
+  var nodes = document.querySelectorAll('[data-fr]');
+  var en = [];
+  nodes.forEach(function (n, i) { en[i] = { html: n.innerHTML, href: n.getAttribute('href') }; });
+  var button = document.getElementById('lang');
+  function stored() { try { return localStorage.getItem('portunia.lang'); } catch (e) { return null; } }
+  function apply(lang) {
+    document.documentElement.lang = lang;
+    nodes.forEach(function (n, i) {
+      n.innerHTML = lang === 'fr' ? n.getAttribute('data-fr') : en[i].html;
+      var href = n.getAttribute('data-fr-href');
+      if (href) n.setAttribute('href', lang === 'fr' ? href : en[i].href);
+    });
+    document.querySelectorAll('[data-fr-aria]').forEach(function (n) {
+      if (!n.dataset.enAria) n.dataset.enAria = n.getAttribute('aria-label');
+      n.setAttribute('aria-label', lang === 'fr' ? n.getAttribute('data-fr-aria') : n.dataset.enAria);
+    });
+    document.title = lang === 'fr' ? 'Portunia — sessions distantes et passerelle d\'accès' : 'Portunia — remote sessions and access gateway';
+    button.textContent = lang === 'fr' ? 'EN' : 'FR';
+  }
+  var asked = new URLSearchParams(location.search).get('lang');
+  var lang = asked === 'fr' || asked === 'en' ? asked : stored() || ((navigator.language || '').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en');
+  apply(lang);
+  button.addEventListener('click', function () {
+    lang = lang === 'fr' ? 'en' : 'fr';
+    try { localStorage.setItem('portunia.lang', lang); } catch (e) { /* stockage refusé */ }
+    apply(lang);
+  });
+})();
+</script>
+</body>
+</html>
