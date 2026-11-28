@@ -1043,8 +1043,8 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
 
       const url = input({ id: 'p-url', value: p.url, placeholder: t('https://access.your-domain.com', 'https://acces.votre-domaine.fr') });
       const groupe = select('p-groupe', [...new Set([p.groupe, ...p.groupes])].filter(Boolean).map((g: string) => [g, g] as [string, string]), p.groupe);
-      const duree = select('p-duree', [['1', '1 heure'], ['4', '4 heures'], ['8', '8 heures']].concat([1, 4, 8].includes(p.duree_h) ? [] : [[String(p.duree_h), `${p.duree_h} heures`]]) as [string, string][], String(p.duree_h));
-      const idle = select('p-idle', [['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 heure']].concat([15, 30, 60].includes(p.inactivite_min) ? [] : [[String(p.inactivite_min), `${p.inactivite_min} minutes`]]) as [string, string][], String(p.inactivite_min));
+      const duree = select('p-duree', [['1', t('1 hour', '1 heure')], ['4', t('4 hours', '4 heures')], ['8', t('8 hours', '8 heures')]].concat([1, 4, 8].includes(p.duree_h) ? [] : [[String(p.duree_h), t(`${p.duree_h} hours`, `${p.duree_h} heures`)]]) as [string, string][], String(p.duree_h));
+      const idle = select('p-idle', [['15', '15 minutes'], ['30', '30 minutes'], ['60', t('1 hour', '1 heure')]].concat([15, 30, 60].includes(p.inactivite_min) ? [] : [[String(p.inactivite_min), `${p.inactivite_min} minutes`]]) as [string, string][], String(p.inactivite_min));
       const clip = checkbox('p-clip', t('Copy-paste text in the terminal', 'Copier-coller du texte dans le terminal'), p.presse_papiers);
       const codeAlways = checkbox('p-code', t('Require the authenticator code', 'Exiger le code d\'authentification'), p.code_toujours ?? true);
       const site = input({ id: 'p-site', value: p.turnstile_site, placeholder: '0x4AAAAAA…' });
@@ -1591,7 +1591,8 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
           } catch (e) { fail(e); }
         } }, t('Save the domain', 'Enregistrer le domaine'))),
       ].filter(Boolean) as HTMLElement[]);
-      const save = h('button', { class: 'btn primary', onclick: async () => {
+      // Un bouton sous « Qui et combien de temps », un autre en bas de page : même enregistrement.
+      const saveButton = () => h('button', { class: 'btn primary', onclick: async () => {
         const body: Record<string, unknown> = {
           url: url.value.trim(), groupe: groupe.value, duree_h: Number(duree.value), inactivite_min: Number(idle.value),
           presse_papiers: clip.box.checked, turnstile_site: site.value.trim(),
@@ -1606,6 +1607,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         });
         try { await call('PUT', '/admin/portail', body); host.toast(t('Web portal saved', 'Portail web enregistré')); reload(); } catch (e) { fail(e); }
       } }, t('Save', 'Enregistrer'));
+      const save = saveButton();
 
       return h('div', { class: 'admin-section form-narrow' },
         h('div', { class: 'portal-head' }, sw, h('div', {},
@@ -1624,6 +1626,7 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         clip.row,
         codeAlways.row,
         h('p', { class: 'muted small' }, t('Password always required. Code: this box applies to accounts that follow the general setting; an account with its own sign-in combinations follows them (« password »: no code, « password+totp »: code). First sign-in and lost code are handled in Portunia. Servers in jump mode: only with Portunia for now.', 'Mot de passe toujours exigé. Code : cette case vaut pour les comptes qui suivent le réglage général ; un compte qui a ses propres combinaisons de connexion les suit (« password » : sans code, « password+totp » : avec code). Première connexion et code perdu se font dans Portunia. Serveurs en mode rebond et Bureau à distance : seulement avec Portunia pour l\'instant.')),
+        h('div', {}, saveButton()),
         h('h3', {}, t('Anti-bot (Cloudflare Turnstile)', 'Anti-robots (Cloudflare Turnstile)')),
         h('div', { class: 'row2' }, field(t('Site key', 'Clé du site'), site), field(t('Secret key', 'Clé secrète'), secret, t('kept encrypted by the Gate', 'gardée chiffrée par la Gate'))),
         h('div', {}, save),
