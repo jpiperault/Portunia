@@ -780,8 +780,8 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
     let logo: string = a.logo ?? '';
     const preview = h('img', { class: 'assist-logo', alt: '', hidden: !logo, src: logo ? `data:image/png;base64,${logo}` : '' }) as HTMLImageElement;
     const file = h('input', { type: 'file', accept: 'image/png', class: 'input', 'aria-label': t('Logo (PNG)', 'Logo (PNG)') }) as HTMLInputElement;
-    const remove = small(t('Remove the logo', 'Retirer le logo'), () => { logo = ''; preview.hidden = true; remove.hidden = true; file.value = ''; });
-    remove.hidden = !logo;
+    const remove = small(t('Remove the logo', 'Retirer le logo'), () => { logo = ''; current.hidden = true; file.value = ''; });
+    const current = h('div', { class: 'assist-url', hidden: !logo }, preview, remove);
     file.addEventListener('change', async () => {
       const chosen = file.files?.[0];
       if (!chosen) return;
@@ -792,16 +792,16 @@ export function renderGateAdmin(b: Gate, host: GateHost): HTMLElement {
       logo = btoa(bin);
       preview.src = `data:image/png;base64,${logo}`;
       preview.hidden = false;
-      remove.hidden = false;
+      current.hidden = false;
     });
     const saveBrand = h('button', { class: 'btn primary', onclick: async () => {
       try { await call('PUT', '/admin/assistance', { marque: name.value.trim(), logo }); host.toast(t('Brand saved: shown from the next assistance', 'Marque enregistrée : montrée dès la prochaine assistance')); reload(); } catch (e) { fail(e); }
     } }, t('Save the brand', 'Enregistrer la marque'));
-    return h('div', { class: 'stack' },
+    return h('div', { class: 'admin-section' },
       h('p', { class: 'muted small' }, t('Portunia Assistance shows « Your company support » and its logo instead of Portunia, from the code screen on (Pro and Teams editions). PNG, 96 KiB and 512 × 512 pixels at most; a square image of 64 pixels or more looks best.', 'Portunia Assistance affiche « Assistance Votre entreprise » et son logo à la place de Portunia, dès l\'écran du code (éditions Pro et Équipes). PNG, 96 Kio et 512 × 512 pixels au plus ; une image carrée de 64 pixels ou plus rend le mieux.')),
       field(t('Company name', 'Nom de l\'entreprise'), name, t('empty: Portunia', 'vide : Portunia')),
       field(t('Logo (PNG)', 'Logo (PNG)'), file),
-      h('div', { class: 'assist-url' }, preview, remove),
+      current,
       h('div', {}, saveBrand));
   };
 
