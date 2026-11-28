@@ -1069,6 +1069,11 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         { id: 'proxy', name: t('Proxy or WAF', 'Proxy ou WAF'), hint: 'F5, Imperva, HAProxy, Nginx…', team: true, flow: t('Browser → WAF in the DMZ → HTTPS → Gate → servers', 'Navigateur → WAF en DMZ → HTTPS → Gate → serveurs') },
         { id: 'relais', name: t('Dedicated relay', 'Relais dédié'), hint: t('DMZ, no flow to the internal network', 'DMZ, sans flux vers l\'interne'), team: true, flow: t('Browser → HTTPS → relay in the DMZ ← outbound connection ← Gate → servers', 'Navigateur → HTTPS → relais en DMZ ← connexion sortante ← Gate → serveurs') },
       ];
+      // Avancé : seulement ce que les deux premiers choix ne couvrent pas. « Aucune » (interne seul)
+      // n'y est plus, et Cloudflare y vaut pour le tunnel avec l'entrée interne en plus.
+      const ADVANCED = MODES.filter((m) => m.id !== 'interne').map((m) => m.id !== 'cloudflare' ? m : {
+        ...m, name: t('Cloudflare + internal entry', 'Cloudflare + entrée interne'), hint: t('Tunnel outside, direct on the company network', 'Tunnel à l\'extérieur, direct sur le réseau de l\'entreprise'),
+      });
       const modeBody = h('div', { class: 'admin-section' });
       let pairing = '';
       const relayName = input({ id: 'p-relais-nom', placeholder: 'dmz-01' });
@@ -1435,10 +1440,14 @@ Comparez-la avec celle du serveur (certificat Bureau à distance). La mémoriser
         const listened = (mode !== 'cloudflare' && mode !== 'relais') || internalOn();
         const needsListener = listened && !p.ecoute.proxy && !https;
         modeBody.replaceChildren(...[
-          h('div', { class: 'expo-modes' }, ...MODES.map((m) => h('button', {
-            type: 'button', class: `expo-mode${m.id === mode ? ' on' : ''}`, 'aria-pressed': String(m.id === mode),
-            onclick: () => { mode = m.id; drawModes(); },
-          }, h('span', { class: 'expo-name' }, h('b', {}, m.name), m.team && h('span', { class: 'chip pro' }, t('TEAMS', 'ÉQUIPES'))), h('span', { class: 'muted small' }, m.hint)))),
+          h('div', { class: 'expo-modes' }, ...ADVANCED.map((m) => {
+            const on = m.id === mode && (m.id !== 'cloudflare' || intOpen.box.checked);
+            return h('button', {
+              type: 'button', class: `expo-mode${on ? ' on' : ''}`, 'aria-pressed': String(on),
+              onclick: () => { mode = m.id; if (m.id === 'cloudflare') intOpen.box.checked = true; drawModes(); },
+            }, h('span', { class: 'expo-name' }, h('b', {}, m.name), m.team && h('span', { class: 'chip pro' }, t('TEAMS', 'ÉQUIPES'))), h('span', { class: 'muted small' }, m.hint));
+          })),
+          mode === 'interne' && h('p', { class: 'muted small' }, t('Currently: internal network only. Pick a mode above to add an entry from outside.', 'Actuellement : réseau interne seulement. Choisissez un mode ci-dessus pour ajouter une entrée depuis l\'extérieur.')),
           h('p', { class: 'expo-flow' }, current.flow),
           mode === 'proxy' && h('div', { class: 'row2' },
             field(t('Trusted proxies', 'Proxys de confiance'), proxys, t('any other address is refused', 'toute autre adresse est refusée')),

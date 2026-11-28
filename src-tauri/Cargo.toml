@@ -1,6 +1,6 @@
 [package]
 name = "portunia"
-version = "0.99.2"
+version = "0.99.3"
 description = "Gestionnaire de sessions distantes léger et extensible"
 edition = "2021"
 
